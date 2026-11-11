@@ -1,0 +1,4 @@
+# UART0 is the controller protocol. Keep ESP-IDF logs off this port.
+CONFIG_ESP_CONSOLE_NONE=y
+# Preserve OTA rollback without programming anti-rollback eFuses.
+# CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK is not set
