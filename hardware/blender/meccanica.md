@@ -11,10 +11,12 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
 - **Acceleratore:** la manopola ruota di **90°** in senso orario, visto dall'utente, attorno all'asse avanti/indietro.
   Il potenziometro è anche qui 1:1 tramite manicotto stampato: 90° corrispondono a circa 1.350 punti ADC.
 - **Ritorni e finecorsa**
-  - Freno: **due molle di compressione in parallelo**, affiancate a x = ±8 mm, spingono il braccio contro il
-    `Base_FermoRiposo`. Ognuna è centrata da una sede incassata di 1,2 mm sul fronte del braccio e da un perno guida
-    sulla torretta (`Base_TorrettaMolla`). A 30° il braccio va in battuta sui due perni. Le molle stanno dentro la
-    sagoma del braccio (larga ±16 a quella quota) e non interferiscono con gli altri movimenti.
+  - Freno: **due molle a trazione dietro il braccio** (lato utente), che tirano il braccio verso di te contro il
+    `Base_FermoRiposo`. Sono agganciate alle estremità di un perno M5 che attraversa il braccio nella zona piena
+    sopra il mozzo, ai due lati (x = ±26), e a un secondo perno M5 sul supporto `Base_AncoraMolle`. Il supporto è
+    posizionato in automatico perpendicolare al raggio del braccio, cioè dove le molle danno più coppia.
+    Lunghezza gancio-gancio: 52 mm a riposo (4 mm di precarico), 68,5 mm a 30°. Le molle sono libere lungo tutta
+    la corsa. A 30° il braccio va in battuta sul perno del `Base_FinecorsaFreno`, davanti.
   - Acceleratore: un **tamburo** (`Acc_Tamburo`, Ø25) fra i due cuscinetti, al posto del tubo distanziale, in un
     vano aperto sopra e sui due lati. Il ritorno lo fa un elastico ad anello, agganciato a un nottolino nella gola
     del tamburo e a un fungo sul fondo del vano: girando la manopola l'elastico si avvolge sulla gola (raggio 9).
@@ -77,13 +79,14 @@ nuovo. Non servono attrezzi.
 | 4 | Grani M3×5 (fissano i manicotti) |
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
 | 1 | Vite M5×40 + dado autobloccante M5 (fissa il blocco acceleratore alla forcella del braccio) |
-| 2 | Molle di compressione uguali: Ø esterno 12–13 mm, Ø interno ≥ 9,5 mm, L0 46 mm, **lunghezza a pacco ≤ 14 mm** (a fine corsa sono compresse a circa 16 mm) |
+| 2 | Molle a trazione uguali, con ganci: Ø esterno circa 10 mm, L0 gancio-gancio 48 mm, **allungamento ammesso ≥ 22 mm** (in uso arrivano a +20,5) |
+| 2 | Viti M5×70 + dadi autobloccanti + 4 rondelle (perni delle molle) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
-| 12 | Viti da legno 4×16 |
-| 1 | Multistrato 18 mm, 136×126 mm |
+| 16 | Viti da legno 4×16 |
+| 1 | Multistrato 18 mm, 136×151 mm |
 
 ## Parti da stampare
-`Base_Spalla_DX`, `Base_Spalla_SX`, `Base_SupportoPot_Freno`, `Base_TorrettaMolla`, `Base_FermoRiposo`,
+`Base_Spalla_DX`, `Base_Spalla_SX`, `Base_SupportoPot_Freno`, `Base_FinecorsaFreno`, `Base_AncoraMolle`, `Base_FermoRiposo`,
 `Acc_Supporto`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
 4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B`.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.
