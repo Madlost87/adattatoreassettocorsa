@@ -18,3 +18,8 @@ Thumbs.db
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+
+# Blender
+*.blend1
+*.blend2
+hardware/blender/preview/
