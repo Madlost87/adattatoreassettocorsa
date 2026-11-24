@@ -20,7 +20,8 @@ def descend(o):
 
 
 def meshes(objs):
-    return [o.name for o in objs if o.type == 'MESH' and not o.name.startswith('CUT_')]
+    return [o.name for o in objs if o.type == 'MESH' and not o.name.startswith('CUT_')
+            and not any(c.name == 'Archivio' for c in o.users_collection)]
 
 
 ALL = meshes(D.objects)

@@ -234,8 +234,116 @@ for n in ('Acc_Blocco', 'CUT_Acc_Blocco_Scasso', 'Acc_Tenone', 'CUT_Acc_SedeDado
 if D.objects.get('Acc_DadoAnteriore') and not D.objects.get('Acc_TestaVite'):
     D.objects['Acc_DadoAnteriore'].name = 'Acc_TestaVite'
 
-# ------------------------------------------------------------------ 1. misure dal braccio freno esistente
-arm = D.objects['Fre_Braccio']
+# ------------------------------------------------------------------ 0b. BRACCIO FRENO (hard surface, alleggerito)
+# Profilo laterale (y, z) e semilarghezza frontale (z, x) in mm, braccio a riposo.
+# Vincoli: mozzo sul perno (larghezza 40 = tra i distanziali), forcella per il tenone (22.2) con foro M5,
+# piano verticale per la molla attorno a S_Z, battuta posteriore sul fermo (z -150..-126).
+ARM_FRONT = [(67.5, -160), (68.5, -140), (68.5, -106), (65, -96), (63, -75), (64.5, -55), (69, -40), (69, -20.7)]
+ARM_BACK = [(38, -20.7), (38, -40), (42, -55), (41, -75), (38, -96), (31, -120), (30.5, -126), (30.5, -150), (36, -160)]
+ARM_HW = [(-180, 20), (-142, 20), (-112, 15), (-80, 13), (-48, 13), (-38, 16), (-20.7, 16)]
+ARM_HUB_R = 14.0
+ARM_WALL, ARM_RIB = 5.0, 4.0           # spessore cornice e diagonali del traliccio
+ARM_WIN = [(-138, -111, +1), (-106, -79, -1), (-74, -48, +1)]   # finestre: z0, z1, verso della diagonale
+ARM_GROOVE = [(ARM_BACK, -118, -46, +1), (ARM_FRONT, -100, -46, -1)]   # scanalature: profilo, z0, z1, lato
+ARM_CHAMFER = 1.0
+C_FRE = (0.78, 0.50, 0.70, 1)
+
+
+def _edge_y(pts, z):
+    pts = sorted(pts, key=lambda p: p[1])
+    for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
+        if z0 <= z <= z1:
+            return y0 + (y1 - y0) * (z - z0) / (z1 - z0)
+    raise ValueError(z)
+
+
+def prism(poly, axis, a0, a1):
+    """Prisma da poligono 2D (anche concavo). axis 'X': poly in (y,z); axis 'Y': poly in (x,z)."""
+    from mathutils.geometry import tessellate_polygon
+    bm = bmesh.new()
+    P = lambda u, v, a: Vector((a, u, v) if axis == 'X' else (u, a, v)) * MM
+    r0 = [bm.verts.new(P(u, v, a0)) for u, v in poly]
+    r1 = [bm.verts.new(P(u, v, a1)) for u, v in poly]
+    for tri in tessellate_polygon([[Vector((u, v, 0)) for u, v in poly]]):
+        bm.faces.new([r0[i] for i in tri]); bm.faces.new([r1[i] for i in tri])
+    n = len(poly)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def clip(poly, a, b, keep_left, off):
+    """Taglia il poligono con la retta a->b spostata di off; tiene il lato sinistro o destro."""
+    d = (b[0] - a[0], b[1] - a[1]); L = math.hypot(*d); nx, ny = -d[1] / L, d[0] / L
+    sgn = 1 if keep_left else -1
+    f = lambda p: sgn * ((p[0] - a[0]) * nx + (p[1] - a[1]) * ny) - off
+    out = []
+    for i, p in enumerate(poly):
+        q = poly[(i + 1) % len(poly)]
+        fp, fq = f(p), f(q)
+        if fp >= 0:
+            out.append(p)
+        if (fp >= 0) != (fq >= 0):
+            t = fp / (fp - fq); out.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+    return out
+
+
+def arm_grooves():
+    out = []
+    for pts, z0, z1, sd in ARM_GROOVE:
+        zs = [z0 + (z1 - z0) * k / 16 for k in range(17)]
+        # V: larga 2.4 in superficie, profonda 1.2
+        band = [(_edge_y(pts, z) - sd * 2, z) for z in zs] + [(_edge_y(pts, z) + sd * 1.2, z) for z in reversed(zs)]
+        bm = prism(band, 'X', -1.2, 1.2)
+        for v in bm.verts:                       # restringe verso il fondo: sezione a V
+            y_s = _edge_y(pts, v.co.z / MM)
+            depth = max(0.0, sd * (v.co.y / MM - y_s))       # sd = verso l'interno del materiale
+            v.co.x *= max(0.05, 1 - depth / 1.2)
+        out.append(bm)
+    return out
+
+
+def arm_windows():
+    wins = []
+    for z0, z1, dr in ARM_WIN:
+        zs = [z0 + (z1 - z0) * k / 12 for k in range(13)]
+        reg = [(_edge_y(ARM_BACK, z) + ARM_WALL, z) for z in zs] + \
+              [(_edge_y(ARM_FRONT, z) - ARM_WALL, z) for z in reversed(zs)]
+        if dr > 0:
+            a, b = (_edge_y(ARM_BACK, z0), z0), (_edge_y(ARM_FRONT, z1), z1)
+        else:
+            a, b = (_edge_y(ARM_FRONT, z0), z0), (_edge_y(ARM_BACK, z1), z1)
+        for side in (True, False):
+            w = clip(reg, a, b, side, ARM_RIB / 2)
+            if len(w) >= 3:
+                wins.append(prism(w, 'X', -30, 30))
+    return wins
+
+
+if not D.objects.get('Fre_Braccio_originale') and D.objects.get('Fre_Braccio'):
+    old = D.objects['Fre_Braccio'].copy(); old.data = old.data.copy(); old.name = 'Fre_Braccio_originale'
+    old.modifiers.clear(); old.parent = None; old.matrix_world = D.objects['Fre_Braccio'].matrix_world.copy()
+    arch = coll('Archivio'); arch.objects.link(old); arch.hide_viewport = True; arch.hide_render = True
+for n in ('CUT_Fre_ForoPerno', 'CUT_Fre_ForoM5'):
+    remove(n)
+arm = put('Fre_Braccio', prism(ARM_FRONT + ARM_BACK, 'X', -25, 25), 'Freno', C_FRE)
+apply_bool(arm, [cyl('X', (PY, PZ), ARM_HUB_R, -25, 25, 24)], 'UNION')
+hw = [(x, z) for z, x in ARM_HW] + [(-x, z) for z, x in reversed(ARM_HW)]
+apply_bool(arm, [prism(hw, 'Y', 0, 100)], 'INTERSECT')
+apply_bool(arm, arm_windows() + arm_grooves() + [
+    box(-11.1, 11.1, 20, 80, -36, -15),                                   # forcella per il tenone (22.2)
+    cyl('X', (PY, PZ), (8 + TOL) / 2, -30, 30, 32),                       # perno M8
+    cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -30, 30, 32)], 'DIFFERENCE')    # vite M5
+bv = arm.modifiers.new('Smusso', 'BEVEL'); bv.width = ARM_CHAMFER * MM; bv.segments = 1
+bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(30); bv.harden_normals = False
+dg = bpy.context.evaluated_depsgraph_get()
+new = D.meshes.new_from_object(arm.evaluated_get(dg), depsgraph=dg)
+arm.modifiers.clear(); old_me = arm.data; arm.data = new; new.name = 'Fre_Braccio'; D.meshes.remove(old_me)
+
+# ------------------------------------------------------------------ 1. misure dal braccio freno
 dg = bpy.context.evaluated_depsgraph_get()
 ev = arm.evaluated_get(dg); me = ev.to_mesh()
 AV = [arm.matrix_world @ v.co for v in me.vertices]
@@ -257,7 +365,7 @@ for k in range(16):                                   # bordo e centro della gui
         h = tree.ray_cast(o_, d_)
         if h[0] is not None:
             yc = max(yc, (piv + R @ (h[0] - piv)).y / MM)
-BOSS_L = POST_Y - yc                             # il perno guida molla fa da finecorsa a FRENO_CORSA
+BOSS_L = POST_Y - yc - 0.1                       # il perno guida molla fa da finecorsa a FRENO_CORSA (+0.1 mm)
 print(f"faccia braccio y={ARM_FACE_Y:.1f}  torretta y={POST_Y:.1f}  finecorsa: guida molla lunga {BOSS_L:.1f} mm "
       f"(molla compressa a {BOSS_L:.1f} mm su {MOLLA_L0})")
 
@@ -313,12 +421,6 @@ printed('Fre_Giunto', 'Freno', C_BASE, b_, cut=c_)
 put('Fre_DadoPot', hexnut('X', (PY, PZ), 10, 3.6, *sorted(FC['nut'])), 'Freno', C_ACQ, True)
 put('Fre_Potenziometro', pot_mesh('X', (PY, PZ), FC['mount'], 1), 'Freno', C_ACQ, True)
 put('Fre_Molla', tube('Y', (0, S_Z), 10, 8.5, ARM_FACE_Y, POST_Y, 32), 'Freno', C_MOLLA, True)
-
-# fori nel braccio: perno (gia' presente) + vite M5 a +0.5
-cut_m5 = put('CUT_Fre_ForoM5', cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -25, 25, 32), 'CUT', C_ACQ)
-cut_m5.display_type = 'BOUNDS'; cut_m5.hide_render = True
-if not any(m.type == 'BOOLEAN' and m.object == cut_m5 for m in arm.modifiers):
-    m = arm.modifiers.new('ForoM5', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = cut_m5; m.solver = 'EXACT'
 
 # ------------------------------------------------------------------ 4. ACCELERATORE
 WALL_TOP = AZ + (13 * math.cos(math.radians(ACC_CORSA / 2)) - LEVA_W / 2) / math.sin(math.radians(ACC_CORSA / 2))
@@ -385,7 +487,5 @@ for n in ACC_ROT:
 for n in FRE_ROT:
     parent_keep(D.objects[n], fre)
 parent_keep(acc, fre)
-for n in ('CUT_Fre_ForoPerno', 'CUT_Fre_ForoM5'):
-    parent_keep(D.objects[n], arm)
 bpy.context.view_layer.update()
 print("meccanica generata")

@@ -35,6 +35,14 @@ garantito dalla stampa e non serve un giunto flessibile.
 **Tolleranze:** fori +0,5 mm sul diametro; sedi dei 608 a Ø22,15 mm (forzamento leggero, da verificare con una
 stampa di prova).
 
+## Braccio del freno
+`Fre_Braccio` è generato dallo script (sezione 0b) in stile hard surface. È l'intersezione di un profilo
+laterale affusolato (`ARM_FRONT`/`ARM_BACK`) e di uno frontale (`ARM_HW`): 40 mm al perno, 26 al punto vita,
+32 in cima a filo del blocco acceleratore. Ha un traliccio a tre campate di finestre passanti, una scanalatura a V
+sul dorso e sul fronte e smussi da 1 mm su tutti gli spigoli. Volume 96,6 cm³ contro i 131,6 dell'originale (−27%).
+Restano fissi: mozzo e foro del perno, forcella da 22,2 per il tenone con foro M5, piano verticale della molla e
+battuta posteriore sul fermo. Il braccio originale è conservato nella collezione nascosta `Archivio`.
+
 ## Componenti da acquistare
 | Q.tà | Componente |
 |---|---|
@@ -43,7 +51,7 @@ stampa di prova).
 | 1 | Vite M8×80 testa esagonale **parzialmente filettata** (DIN 931, classe 8.8) + 1 dado M8 autobloccante |
 | 4 | Grani M3×5 (fissano i manicotti) |
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
-| 1 | Vite M5×50 + dado autobloccante M5 (fissa il blocco acceleratore alla forcella del braccio) |
+| 1 | Vite M5×40 + dado autobloccante M5 (fissa il blocco acceleratore alla forcella del braccio) |
 | 1 | Molla di compressione: Ø esterno 20 mm, Ø interno ≥ 14 mm, L0 46 mm, **lunghezza a pacco ≤ 14 mm** (a fine corsa è compressa a 15 mm) |
 | 1 | Molla a trazione: Ø 5–6 mm, L0 circa 20 mm tra i ganci, allungamento ≥ 40 mm (oppure un elastico) |
 | 1 | Vite M3×20 + dado (perno di aggancio della molla dell'acceleratore) |
