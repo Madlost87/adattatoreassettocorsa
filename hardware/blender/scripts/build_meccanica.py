@@ -524,6 +524,10 @@ apply_bool(sup, [prism(chiave, 'Y', TAM_CAVA[0] + 0.8, TAM_CAVA[1] - 0.8),
                  cyl('Z', FUNGO, 2.2, FONDO_Z - 0.5, -7.6, 24), cyl('Z', FUNGO, 3.2, -7.6, -6.0, 24)], 'UNION')
 chamfer(sup)
 
+# vite M5x40 che blocca il tenone del supporto nella forcella del braccio: testa DX, rondella + dado autobloccante SX
+put('Fre_ViteBlocco', merge(hexnut('X', (M5_Y, M5_Z), 8, 0.5, 16, 19.5), cyl('X', (M5_Y, M5_Z), 2.5, -24, 16, 24),
+                            tube('X', (M5_Y, M5_Z), 5, 2.7, -17, -16), hexnut('X', (M5_Y, M5_Z), 8, 2.6, -22, -17)),
+    'Freno', C_ACQ, True)
 put('Acc_Cuscinetto_A', tube('Y', (AX, AZ), 11, 4.05, 28, 35), 'Acceleratore', C_ACQ, True)
 put('Acc_Cuscinetto_B', tube('Y', (AX, AZ), 11, 4.05, 63, 70), 'Acceleratore', C_ACQ, True)
 put('Acc_TestaVite', hexnut('Y', (AX, AZ), 13, 0.5, 6.8, 11.8), 'Acceleratore', C_ACQ, True)
@@ -573,7 +577,7 @@ bpy.context.view_layer.update()
 ACC_ROT = ['Acc_Manopola', 'Acc_TestaVite', 'Acc_Flangia', 'Acc_Rondella', 'Acc_Albero', 'Acc_Distanziale_A',
            'Acc_Tamburo', 'Acc_Distanziale_B', 'Acc_DadoPosteriore', 'Acc_Giunto']
 FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
-           'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_TestaVite', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
+           'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_TestaVite', 'Fre_ViteBlocco', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
            'Acc_Supporto', 'Acc_Cuscinetto_A', 'Acc_Cuscinetto_B', 'Acc_DadoPot', 'Acc_Potenziometro',
            'Acc_Elastico']
 for n in ACC_ROT:

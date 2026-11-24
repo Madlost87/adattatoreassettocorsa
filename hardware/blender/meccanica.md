@@ -84,7 +84,7 @@ nuovo. Non servono attrezzi.
 | 3 | Rondelle M8 |
 | 4 | Grani M3×5 (fissano i manicotti) |
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
-| 1 | Vite M5×40 + dado autobloccante M5 (fissa il blocco acceleratore alla forcella del braccio) |
+| 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Fre_ViteBlocco`: fissa il tenone del blocco acceleratore nella forcella in cima al braccio) |
 | 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 12–13 mm, L0 gancio-gancio 48 mm, **allungamento ammesso ≥ 22 mm** (in uso arrivano a +19,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
 | 16 | Viti da legno 4×16 |

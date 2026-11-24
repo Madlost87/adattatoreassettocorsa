@@ -15,6 +15,7 @@
 - 3 × Rondella M8
 - 1 × Vite M5×40
 - 1 × Dado M5 autobloccante
+- 1 × Rondella M5
 - 4 × Grano M3×5
 - 2 × Molla a trazione con ganci per M8, Ø est. 12–13 mm, L0 48 mm, allungamento ≥ 22 mm
 - 3 × Elastico in gomma Ø 10–15 mm (o O-ring NBR 10×1,5)
