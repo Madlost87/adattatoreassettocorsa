@@ -30,6 +30,9 @@ S_Z = PZ + 40.0                # quota asse molla freno (40 mm sopra il perno)
 MOLLA_L0, MOLLA_PRE = 46.0, 3.0
 LEVA_R, LEVA_W = 30.0, 6.0     # leva di ritorno acceleratore: lunghezza, larghezza
 M5_Y, M5_Z = 53.1, -25.9       # foro trasversale esistente in cima al braccio
+GIU_L, GIU_R = 16.0, 8.0       # manicotto stampato albero M8 -> potenziometro (al posto del giunto flessibile)
+POT_SH, POT_BUSH = 15.0, 7.0   # potenziometro: albero 15 mm dalla battuta, boccola M7 lunga 7
+FRE_G0, ACC_G0 = -44.1, 84.5   # inizio dei manicotti (subito dopo i dadi)
 
 C_LEGNO = (0.76, 0.62, 0.45, 1)
 C_BASE = (0.90, 0.55, 0.20, 1)
@@ -185,6 +188,33 @@ def parent_keep(ch, par):
     ch.matrix_world = mw
 
 
+def pot_chain(g0, sgn):
+    """Quote lungo l'asse a partire dall'inizio del manicotto (sgn = verso dal dado al potenziometro)."""
+    q = lambda d: g0 + sgn * d
+    mount = q(9.5 + POT_SH)                      # punta albero pot a g0+9.5
+    return dict(g1=q(GIU_L), nut=(q(9.5 + POT_SH - POT_BUSH), q(9.5 + POT_SH - POT_BUSH + 3)),
+                wall=(q(9.5 + POT_SH - 4), mount), mount=mount)
+
+
+def sleeve(axis, c, g0, sgn):
+    """Manicotto rigido stampato: foro 8 (prof. 8) + foro 6 (prof. 7), due grani M3 radiali."""
+    q = lambda d: g0 + sgn * d
+    a = lambda d0, d1: sorted((q(d0), q(d1)))
+    holes = []
+    for d in (4.0, 12.5):
+        x, y = (q(d), c[0]) if axis == 'X' else (c[0], q(d))
+        holes.append(cyl('Z', (x, y), 1.25, c[1], c[1] + GIU_R + 1, 16))      # foro per maschiare M3
+    return cyl(axis, c, GIU_R, *a(0, GIU_L), 48), \
+        [cyl(axis, c, 4.15, *a(-1, 8), 32), cyl(axis, c, 3.1, *a(9, GIU_L + 1), 32)] + holes
+
+
+def pot_mesh(axis, c, mount, sgn):
+    """Potenziometro 16 mm; sgn = verso dalla battuta al manicotto (albero), il corpo sta dall'altra parte."""
+    a = lambda d0, d1: sorted((mount + sgn * d0, mount + sgn * d1))
+    return merge(cyl(axis, c, 8, *a(-10, 0), 48), cyl(axis, c, 3.5, *a(0, POT_BUSH), 32),
+                 cyl(axis, c, 3, *a(0, POT_SH), 32))
+
+
 # ------------------------------------------------------------------ 0. reset rig e vecchi pezzi
 for en in ('Fre_Rotazione', 'Acc_Rotazione'):
     e = D.objects.get(en)
@@ -232,7 +262,8 @@ print(f"faccia braccio y={ARM_FACE_Y:.1f}  torretta y={POST_Y:.1f}  finecorsa: g
       f"(molla compressa a {BOSS_L:.1f} mm su {MOLLA_L0})")
 
 # ------------------------------------------------------------------ 2. BASE (fissa)
-put('Base_Multistrato', box(-96, 50, 10, POST_Y + 26, PT - PLY, PT), 'Base', C_LEGNO)
+FC, AC_ = pot_chain(FRE_G0, -1), pot_chain(ACC_G0, 1)
+put('Base_Multistrato', box(-86, 50, 10, POST_Y + 26, PT - PLY, PT), 'Base', C_LEGNO)
 hole_wood = lambda x, y: cyl('Z', (x, y), 2.25, PT - 1, PT + 7, 24)      # viti legno 4 mm
 
 for s, nm in ((1, 'DX'), (-1, 'SX')):
@@ -248,10 +279,10 @@ for s, nm in ((1, 'DX'), (-1, 'SX')):
                  hole_wood(28 * s, PY - 23), hole_wood(28 * s, PY + 23)])
 
 printed('Base_SupportoPot_Freno', 'Base', C_BASE,
-        box(-78, -74, PY - 16, PY + 16, PT, PZ),
-        union=[cyl('X', (PY, PZ), 16, -78, -74, 64), box(-74, -56, PY - 16, PY + 16, PT, PT + 5)],
-        cut=[cyl('X', (PY, PZ), (7 + TOL) / 2, -79, -73, 32),          # boccola M7 del potenziometro
-             hole_wood(-64, PY - 10), hole_wood(-64, PY + 10)])
+        box(*sorted(FC['wall']), PY - 16, PY + 16, PT, PZ),
+        union=[cyl('X', (PY, PZ), 16, *sorted(FC['wall']), 64), box(FC['wall'][0], -48, PY - 16, PY + 16, PT, PT + 5)],
+        cut=[cyl('X', (PY, PZ), (7 + TOL) / 2, FC['mount'] - 1, FC['wall'][0] + 1, 32),   # boccola M7
+             hole_wood(-56.5, PY - 10), hole_wood(-56.5, PY + 10)])
 
 printed('Base_TorrettaMolla', 'Base', C_BASE,
         box(-14, 14, POST_Y, POST_Y + 12, PT, S_Z + 13),
@@ -268,7 +299,7 @@ printed('Base_FermoRiposo', 'Base', C_BASE,
         cut=[hole_wood(-16, 22.5), hole_wood(16, 22.5)])
 
 # ------------------------------------------------------------------ 3. FRENO
-put('Fre_Perno', cyl('X', (PY, PZ), 4, -55, 45, 32), 'Freno', C_ACQ, True)          # barra M8 L100
+put('Fre_Perno', cyl('X', (PY, PZ), 4, -51, 45, 32), 'Freno', C_ACQ, True)          # barra M8 L96
 for s, nm in ((1, 'DX'), (-1, 'SX')):
     def X(a, b):
         return sorted((a * s, b * s))
@@ -277,12 +308,10 @@ for s, nm in ((1, 'DX'), (-1, 'SX')):
     put(f'Fre_Distanziale_{nm}_est', tube('X', (PY, PZ), 6, 4.25, *X(32, 34)), 'Freno', C_BASE)
     put(f'Fre_Rondella_{nm}', tube('X', (PY, PZ), 8, 4.2, *X(34, 35.6)), 'Freno', C_ACQ, True)
     put(f'Fre_Dado_{nm}', hexnut('X', (PY, PZ), 13, 4.1, *X(35.6, 43.6)), 'Freno', C_ACQ, True)
-put('Fre_Giunto', merge(tube('X', (PY, PZ), 9.5, 4.05, -57.5, -45), tube('X', (PY, PZ), 9.5, 3.05, -70, -57.5)),
-    'Freno', C_ACQ, True)                                                            # giunto flessibile 8x6 D19 L25
-put('Fre_DadoPot', hexnut('X', (PY, PZ), 10, 3.6, -74, -71), 'Freno', C_ACQ, True)
-pot = D.objects['Fre_Potenziometro']
-pot.location = (-83 * MM, PY * MM, PZ * MM)                                          # corpo -88..-78, albero -78..-58
-pot['acquisto'] = True; pot.color = C_ACQ
+b_, c_ = sleeve('X', (PY, PZ), FRE_G0, -1)
+printed('Fre_Giunto', 'Freno', C_BASE, b_, cut=c_)
+put('Fre_DadoPot', hexnut('X', (PY, PZ), 10, 3.6, *sorted(FC['nut'])), 'Freno', C_ACQ, True)
+put('Fre_Potenziometro', pot_mesh('X', (PY, PZ), FC['mount'], 1), 'Freno', C_ACQ, True)
 put('Fre_Molla', tube('Y', (0, S_Z), 10, 8.5, ARM_FACE_Y, POST_Y, 32), 'Freno', C_MOLLA, True)
 
 # fori nel braccio: perno (gia' presente) + vite M5 a +0.5
@@ -297,34 +326,33 @@ ANCH = (-40.0, AZ + 5.0)
 printed('Acc_Supporto', 'Acceleratore', C_ACC,
         box(-16, 16, 28, 70, -20.7, AZ + 16),
         union=[box(-(22.2 - TOL) / 2, (22.2 - TOL) / 2, 41, 66, -35.5, -20.7),      # tenone nella forcella
-               box(-16, 16, 70, 123, -20.7, -12),                                     # fondo gabbia
-               box(13, 16, 70, 123, -20.7, WALL_TOP), box(-16, -13, 70, 123, -20.7, WALL_TOP),  # pareti = finecorsa
-               box(-16, 16, 119, 123, -20.7, AZ + 16),                                # parete potenziometro
+               box(-16, 16, 70, AC_['mount'], -20.7, -12),                                     # fondo gabbia
+               box(13, 16, 70, AC_['mount'], -20.7, WALL_TOP), box(-16, -13, 70, AC_['mount'], -20.7, WALL_TOP),  # pareti = finecorsa
+               box(-16, 16, *AC_['wall'], -20.7, AZ + 16),                                # parete potenziometro
                box(-46, -16, 78, 82, -20.7, AZ + 10)],                                # ala aggancio molla
         cut=[cyl('Y', (AX, AZ), 8, 27, 71, 48),
              cyl('Y', (AX, AZ), SEAT / 2, 27.5, 35, 64), cyl('Y', (AX, AZ), SEAT / 2, 63, 70.5, 64),
-             cyl('Y', (AX, AZ), (7 + TOL) / 2, 118, 124, 32),
+             cyl('Y', (AX, AZ), (7 + TOL) / 2, AC_['wall'][0] - 1, AC_['mount'] + 1, 32),
              cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -12, 12, 32),
              cyl('Y', ANCH, (3 + TOL) / 2, 77, 83, 24)])
 
 put('Acc_Cuscinetto_A', tube('Y', (AX, AZ), 11, 4.05, 28, 35), 'Acceleratore', C_ACQ, True)
 put('Acc_Cuscinetto_B', tube('Y', (AX, AZ), 11, 4.05, 63, 70), 'Acceleratore', C_ACQ, True)
 put('Acc_TestaVite', hexnut('Y', (AX, AZ), 13, 0.5, 6.8, 11.8), 'Acceleratore', C_ACQ, True)
-put('Acc_Albero', cyl('Y', (AX, AZ), 4, 11.8, 101.8, 32), 'Acceleratore', C_ACQ, True)   # vite M8x90 TE parz. filettata
+put('Acc_Albero', cyl('Y', (AX, AZ), 4, 11.8, 91.8, 32), 'Acceleratore', C_ACQ, True)    # vite M8x80 TE parz. filettata (filetto da y 69.8)
 put('Acc_Distanziale_A', tube('Y', (AX, AZ), 6, 4.25, 25.6, 28), 'Acceleratore', C_ACC)
 put('Acc_Tubo', tube('Y', (AX, AZ), 6, 4.25, 35, 63), 'Acceleratore', C_ACC)
 put('Acc_Distanziale_B', tube('Y', (AX, AZ), 6, 4.25, 70, 72), 'Acceleratore', C_ACC)
 tip = (AX + LEVA_R * 0.87 * math.sin(math.radians(-ACC_CORSA / 2)), AZ + LEVA_R * 0.87 * math.cos(math.radians(ACC_CORSA / 2)))
 printed('Acc_LevaRitorno', 'Acceleratore', C_ACC,
-        cyl('Y', (AX, AZ), 8, 72, 80, 48),               # mozzo lungo: porta il dado sul filetto (b=22)
+        cyl('Y', (AX, AZ), 8, 72, 76, 48),
         union=[rot_about(box(AX - LEVA_W / 2, AX + LEVA_W / 2, 72, 76, AZ, AZ + LEVA_R), 'Y', (AX, 0, AZ), -ACC_CORSA / 2)],
-        cut=[cyl('Y', (AX, AZ), 4.25, 71, 81, 32), cyl('Y', tip, 1.75, 71, 77, 16)])
-put('Acc_DadoPosteriore', hexnut('Y', (AX, AZ), 13, 4.1, 80, 88), 'Acceleratore', C_ACQ, True)
-put('Acc_Giunto', merge(tube('Y', (AX, AZ), 9.5, 4.05, 89, 101.5), tube('Y', (AX, AZ), 9.5, 3.05, 101.5, 114)),
-    'Acceleratore', C_ACQ, True)
-put('Acc_DadoPot', hexnut('Y', (AX, AZ), 10, 3.6, 116, 119), 'Acceleratore', C_ACQ, True)
-D.objects['Acc_Potenziometro'].location = (AX * MM, 128 * MM, AZ * MM)                 # corpo 123..133, albero 103..123
-D.objects['Acc_Potenziometro']['acquisto'] = True; D.objects['Acc_Potenziometro'].color = C_ACQ
+        cut=[cyl('Y', (AX, AZ), 4.25, 71, 77, 32), cyl('Y', tip, 1.75, 71, 77, 16)])
+put('Acc_DadoPosteriore', hexnut('Y', (AX, AZ), 13, 4.1, 76, 84), 'Acceleratore', C_ACQ, True)
+b_, c_ = sleeve('Y', (AX, AZ), ACC_G0, 1)
+printed('Acc_Giunto', 'Acceleratore', C_ACC, b_, cut=c_)
+put('Acc_DadoPot', hexnut('Y', (AX, AZ), 10, 3.6, *AC_['nut']), 'Acceleratore', C_ACQ, True)
+put('Acc_Potenziometro', pot_mesh('Y', (AX, AZ), AC_['mount'], -1), 'Acceleratore', C_ACQ, True)
 put('Acc_PernoMolla', cyl('Y', ANCH, 1.5, 72, 82, 16), 'Acceleratore', C_ACQ, True)
 put('Acc_MollaRitorno', rod((tip[0], 74, tip[1]), (ANCH[0], 74, ANCH[1]), 2.5), 'Acceleratore', C_MOLLA, True)
 
