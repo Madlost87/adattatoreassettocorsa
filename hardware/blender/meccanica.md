@@ -25,7 +25,7 @@ Per provare i movimenti in Blender si ruotano gli empty **Fre_Rotazione** (asse 
 | Asse | Supporto | Bloccaggio |
 |---|---|---|
 | Perno freno (barra M8) | 2 × 608ZZ nelle spalle `Base_Spalla_DX/SX` | pacco serrato da due dadi autobloccanti: dado, rondella, distanziale, cuscinetto, distanziale, braccio, … Il perno gira insieme al braccio. |
-| Albero acceleratore (vite M8×90) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: manopola, distanziale, cuscinetto, tubo, cuscinetto, distanziale, leva. Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
+| Albero acceleratore (vite M8×90) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: manopola, distanziale, cuscinetto, tubo, cuscinetto, distanziale, leva. Il mozzo della leva è lungo 8 mm perché il dado deve stare sul tratto filettato (b = 22 mm, il filetto inizia 68 mm sotto la testa). Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
 
 **Tolleranze:** fori +0,5 mm sul diametro; sedi dei 608 a Ø22,15 mm (forzamento leggero, da verificare con una
 stampa di prova).
@@ -34,16 +34,16 @@ stampa di prova).
 | Q.tà | Componente |
 |---|---|
 | 4 | Cuscinetti 608ZZ (8×22×7) |
-| 1 | Barra filettata M8, 106 mm (perno freno) + 2 dadi M8 autobloccanti + 2 rondelle M8 |
+| 1 | Barra filettata M8, 100 mm (perno freno) + 2 dadi M8 autobloccanti + 2 rondelle M8 |
 | 1 | Vite M8×90 testa esagonale **parzialmente filettata** (DIN 931, classe 8.8) + 1 dado M8 autobloccante |
 | 2 | Giunti flessibili 6×8 mm (Ø19, L25) |
 | 2 | Potenziometri B10K lineari, albero 6 mm, boccola M7 con dado |
 | 1 | Vite M5×50 + dado autobloccante M5 (fissa il blocco acceleratore alla forcella del braccio) |
-| 1 | Molla di compressione: Ø esterno 20 mm, Ø interno ≥ 14 mm, L0 60 mm, **lunghezza a pacco ≤ 18 mm** |
+| 1 | Molla di compressione: Ø esterno 20 mm, Ø interno ≥ 14 mm, L0 46 mm, **lunghezza a pacco ≤ 14 mm** (a fine corsa è compressa a 15 mm) |
 | 1 | Molla a trazione: Ø 5–6 mm, L0 circa 20 mm tra i ganci, allungamento ≥ 40 mm (oppure un elastico) |
 | 1 | Vite M3×20 + dado (perno di aggancio della molla dell'acceleratore) |
 | 12 | Viti da legno 4×16 |
-| 1 | Multistrato 18 mm, 180×180 mm |
+| 1 | Multistrato 18 mm, 146×126 mm |
 
 ## Parti da stampare
 `Base_Spalla_DX`, `Base_Spalla_SX`, `Base_SupportoPot_Freno`, `Base_TorrettaMolla`, `Base_FermoRiposo`,

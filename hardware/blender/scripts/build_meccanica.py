@@ -26,8 +26,8 @@ TOL = 0.5                      # gioco sui fori (diametro)
 SEAT = 22.15                   # sede cuscinetto 608 (forzamento leggero)
 FRENO_CORSA = 30.0             # gradi, in avanti
 ACC_CORSA = 90.0               # gradi, orario visto dall'utente
-S_Z = PZ + 50.0                # quota asse molla freno (50 mm sopra il perno)
-MOLLA_L0, MOLLA_PRE = 60.0, 5.0
+S_Z = PZ + 40.0                # quota asse molla freno (40 mm sopra il perno)
+MOLLA_L0, MOLLA_PRE = 46.0, 3.0
 LEVA_R, LEVA_W = 30.0, 6.0     # leva di ritorno acceleratore: lunghezza, larghezza
 M5_Y, M5_Z = 53.1, -25.9       # foro trasversale esistente in cima al braccio
 
@@ -232,43 +232,43 @@ print(f"faccia braccio y={ARM_FACE_Y:.1f}  torretta y={POST_Y:.1f}  finecorsa: g
       f"(molla compressa a {BOSS_L:.1f} mm su {MOLLA_L0})")
 
 # ------------------------------------------------------------------ 2. BASE (fissa)
-put('Base_Multistrato', box(-110, 70, -10, 170, PT - PLY, PT), 'Base', C_LEGNO)
+put('Base_Multistrato', box(-96, 50, 10, POST_Y + 26, PT - PLY, PT), 'Base', C_LEGNO)
 hole_wood = lambda x, y: cyl('Z', (x, y), 2.25, PT - 1, PT + 7, 24)      # viti legno 4 mm
 
 for s, nm in ((1, 'DX'), (-1, 'SX')):
     xs = sorted((23 * s, 32 * s))
-    xf = sorted((23 * s, 52 * s))
+    xf = sorted((22 * s, 34 * s))
     seat = sorted((25 * s, 32.5 * s)) if s > 0 else sorted((-32.5, -25))
     lip = sorted((22.5 * s, 25.5 * s))
     printed(f'Base_Spalla_{nm}', 'Base', C_BASE,
             box(xs[0], xs[1], PY - 16, PY + 16, PT, PZ),
-            union=[cyl('X', (PY, PZ), 16, xs[0], xs[1], 64), box(xf[0], xf[1], PY - 16, PY + 16, PT, PT + 5)],
+            union=[cyl('X', (PY, PZ), 16, xs[0], xs[1], 64), box(xf[0], xf[1], PY - 30, PY + 30, PT, PT + 5)],
             cut=[cyl('X', (PY, PZ), SEAT / 2, seat[0], seat[1], 64),
                  cyl('X', (PY, PZ), 8, lip[0], lip[1], 48),
-                 hole_wood(43 * s, PY - 10), hole_wood(43 * s, PY + 10)])
+                 hole_wood(28 * s, PY - 23), hole_wood(28 * s, PY + 23)])
 
 printed('Base_SupportoPot_Freno', 'Base', C_BASE,
-        box(-84, -80, PY - 16, PY + 16, PT, PZ),
-        union=[cyl('X', (PY, PZ), 16, -84, -80, 64), box(-80, -58, PY - 16, PY + 16, PT, PT + 5)],
-        cut=[cyl('X', (PY, PZ), (7 + TOL) / 2, -85, -79, 32),          # boccola M7 del potenziometro
-             hole_wood(-69, PY - 10), hole_wood(-69, PY + 10)])
+        box(-78, -74, PY - 16, PY + 16, PT, PZ),
+        union=[cyl('X', (PY, PZ), 16, -78, -74, 64), box(-74, -56, PY - 16, PY + 16, PT, PT + 5)],
+        cut=[cyl('X', (PY, PZ), (7 + TOL) / 2, -79, -73, 32),          # boccola M7 del potenziometro
+             hole_wood(-64, PY - 10), hole_wood(-64, PY + 10)])
 
 printed('Base_TorrettaMolla', 'Base', C_BASE,
-        box(-15, 15, POST_Y, POST_Y + 15, PT, S_Z + 15),
+        box(-14, 14, POST_Y, POST_Y + 12, PT, S_Z + 13),
         union=[cyl('Y', (0, S_Z), 6.5, POST_Y - BOSS_L, POST_Y + 1, 48),
-               box(-15, 15, POST_Y - 20, POST_Y + 35, PT, PT + 5)],
-        cut=[hole_wood(-8, POST_Y - 12), hole_wood(8, POST_Y - 12),
-             hole_wood(-8, POST_Y + 27), hole_wood(8, POST_Y + 27)])
+               box(-14, 14, POST_Y - 16, POST_Y + 22, PT, PT + 5)],
+        cut=[hole_wood(-8, POST_Y - 9), hole_wood(8, POST_Y - 9),
+             hole_wood(-8, POST_Y + 16), hole_wood(8, POST_Y + 16)])
 
 back_y = min(tree.ray_cast(Vector((x * MM, -0.3, z * MM)), Vector((0, 1, 0)))[0].y
              for x in (-10, 0, 10) for z in (-150, -140, -130, -126)) / MM
 printed('Base_FermoRiposo', 'Base', C_BASE,
         box(-12, 12, 15, back_y - 0.1, PT, -125),
-        union=[box(-12, 12, -5, 15, PT, PT + 5)],
-        cut=[hole_wood(-6, 3), hole_wood(6, 3)])
+        union=[box(-20, 20, 15, back_y - 0.1, PT, PT + 5)],
+        cut=[hole_wood(-16, 22.5), hole_wood(16, 22.5)])
 
 # ------------------------------------------------------------------ 3. FRENO
-put('Fre_Perno', cyl('X', (PY, PZ), 4, -61, 45, 32), 'Freno', C_ACQ, True)          # barra M8
+put('Fre_Perno', cyl('X', (PY, PZ), 4, -55, 45, 32), 'Freno', C_ACQ, True)          # barra M8 L100
 for s, nm in ((1, 'DX'), (-1, 'SX')):
     def X(a, b):
         return sorted((a * s, b * s))
@@ -277,11 +277,11 @@ for s, nm in ((1, 'DX'), (-1, 'SX')):
     put(f'Fre_Distanziale_{nm}_est', tube('X', (PY, PZ), 6, 4.25, *X(32, 34)), 'Freno', C_BASE)
     put(f'Fre_Rondella_{nm}', tube('X', (PY, PZ), 8, 4.2, *X(34, 35.6)), 'Freno', C_ACQ, True)
     put(f'Fre_Dado_{nm}', hexnut('X', (PY, PZ), 13, 4.1, *X(35.6, 43.6)), 'Freno', C_ACQ, True)
-put('Fre_Giunto', merge(tube('X', (PY, PZ), 9.5, 4.05, -63.5, -51), tube('X', (PY, PZ), 9.5, 3.05, -76, -63.5)),
+put('Fre_Giunto', merge(tube('X', (PY, PZ), 9.5, 4.05, -57.5, -45), tube('X', (PY, PZ), 9.5, 3.05, -70, -57.5)),
     'Freno', C_ACQ, True)                                                            # giunto flessibile 8x6 D19 L25
-put('Fre_DadoPot', hexnut('X', (PY, PZ), 10, 3.6, -80, -77), 'Freno', C_ACQ, True)
+put('Fre_DadoPot', hexnut('X', (PY, PZ), 10, 3.6, -74, -71), 'Freno', C_ACQ, True)
 pot = D.objects['Fre_Potenziometro']
-pot.location = (-89 * MM, PY * MM, PZ * MM)                                          # corpo -94..-84, albero -84..-64
+pot.location = (-83 * MM, PY * MM, PZ * MM)                                          # corpo -88..-78, albero -78..-58
 pot['acquisto'] = True; pot.color = C_ACQ
 put('Fre_Molla', tube('Y', (0, S_Z), 10, 8.5, ARM_FACE_Y, POST_Y, 32), 'Freno', C_MOLLA, True)
 
@@ -316,10 +316,10 @@ put('Acc_Tubo', tube('Y', (AX, AZ), 6, 4.25, 35, 63), 'Acceleratore', C_ACC)
 put('Acc_Distanziale_B', tube('Y', (AX, AZ), 6, 4.25, 70, 72), 'Acceleratore', C_ACC)
 tip = (AX + LEVA_R * 0.87 * math.sin(math.radians(-ACC_CORSA / 2)), AZ + LEVA_R * 0.87 * math.cos(math.radians(ACC_CORSA / 2)))
 printed('Acc_LevaRitorno', 'Acceleratore', C_ACC,
-        cyl('Y', (AX, AZ), 8, 72, 76, 48),
+        cyl('Y', (AX, AZ), 8, 72, 80, 48),               # mozzo lungo: porta il dado sul filetto (b=22)
         union=[rot_about(box(AX - LEVA_W / 2, AX + LEVA_W / 2, 72, 76, AZ, AZ + LEVA_R), 'Y', (AX, 0, AZ), -ACC_CORSA / 2)],
-        cut=[cyl('Y', (AX, AZ), 4.25, 71, 77, 32), cyl('Y', tip, 1.75, 71, 77, 16)])
-put('Acc_DadoPosteriore', hexnut('Y', (AX, AZ), 13, 4.1, 76, 84), 'Acceleratore', C_ACQ, True)
+        cut=[cyl('Y', (AX, AZ), 4.25, 71, 81, 32), cyl('Y', tip, 1.75, 71, 77, 16)])
+put('Acc_DadoPosteriore', hexnut('Y', (AX, AZ), 13, 4.1, 80, 88), 'Acceleratore', C_ACQ, True)
 put('Acc_Giunto', merge(tube('Y', (AX, AZ), 9.5, 4.05, 89, 101.5), tube('Y', (AX, AZ), 9.5, 3.05, 101.5, 114)),
     'Acceleratore', C_ACQ, True)
 put('Acc_DadoPot', hexnut('Y', (AX, AZ), 10, 3.6, 116, 119), 'Acceleratore', C_ACQ, True)
