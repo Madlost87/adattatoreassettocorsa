@@ -36,8 +36,8 @@ OK = {frozenset(p) for p in [
     ('Fre_Distanziale_DX_est', 'Fre_Cuscinetto_DX'), ('Fre_Distanziale_SX_est', 'Fre_Cuscinetto_SX'),
     ('Fre_Giunto', 'Fre_Potenziometro'), ('Fre_Braccio', 'Fre_Molla'), ('Fre_Braccio', 'Base_FermoRiposo'),
     ('Acc_Albero', 'Acc_Cuscinetto_A'), ('Acc_Albero', 'Acc_Cuscinetto_B'),
-    ('Acc_Distanziale_A', 'Acc_Cuscinetto_A'), ('Acc_Tubo', 'Acc_Cuscinetto_A'), ('Acc_Tubo', 'Acc_Cuscinetto_B'),
-    ('Acc_Tamburo', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
+    ('Acc_Distanziale_A', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_B'),
+    ('Acc_Distanziale_B', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
     ('Acc_Tamburo', 'Acc_Elastico'), ('Acc_Tamburo', 'Acc_Supporto')]}
 
 
@@ -92,8 +92,6 @@ pose(0, 0)
 T = trees()
 for x, y in [('Acc_Giunto', 'Acc_Albero'), ('Acc_Giunto', 'Acc_DadoPosteriore'), ('Acc_Giunto', 'Acc_DadoPot'),
              ('Acc_Potenziometro', 'Acc_Albero'), ('Acc_Potenziometro', 'Acc_DadoPosteriore'),
-             ('Acc_Coperchio', 'Acc_Tamburo'), ('Acc_Coperchio', 'Acc_Giunto'), ('Acc_Coperchio', 'Acc_DadoPosteriore'),
-             ('Acc_Coperchio', 'Acc_Supporto'),
              ('Fre_Giunto', 'Fre_Perno'), ('Fre_Giunto', 'Fre_Dado_SX'), ('Fre_Giunto', 'Fre_DadoPot'),
              ('Fre_Potenziometro', 'Fre_Perno'), ('Fre_Potenziometro', 'Fre_Dado_SX')]:
     if T[x].overlap(T[y]):

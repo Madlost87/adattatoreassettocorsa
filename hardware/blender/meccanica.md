@@ -13,10 +13,11 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
 - **Ritorni e finecorsa**
   - Freno: una molla di compressione spinge il braccio contro il `Base_FermoRiposo`. A 30° il braccio va in
     battuta sulla guida della molla (`Base_TorrettaMolla`).
-  - Acceleratore: un **tamburo** (`Acc_Tamburo`) sull'albero, chiuso nella gabbia sotto un coperchio. Il ritorno lo
-    fa un elastico ad anello, agganciato a un nottolino nella gola del tamburo e a un fungo sul fondo della gabbia:
-    girando la manopola l'elastico si avvolge sulla gola. I finecorsa sono un dente da 30° che batte, faccia contro
-    faccia, su due spallette radiali nel fondo della gabbia, a 0° e a 90°.
+  - Acceleratore: un **tamburo** (`Acc_Tamburo`, Ø25) fra i due cuscinetti, al posto del tubo distanziale, in un
+    vano aperto sopra e sui due lati. Il ritorno lo fa un elastico ad anello, agganciato a un nottolino nella gola
+    del tamburo e a un fungo sul fondo del vano: girando la manopola l'elastico si avvolge sulla gola (raggio 9).
+    I finecorsa sono una chiavetta piena sul fondo del vano (36°, lunga 11 mm, sopra il tenone) che lavora in una
+    cava del tamburo, con battute radiali a 0° e a 90°.
 - **Nessun potenziometro riceve carichi.** Le forze passano dai cuscinetti alla base e al blocco; i potenziometri
   leggono solo la rotazione.
 
@@ -27,7 +28,7 @@ Per provare i movimenti in Blender si ruotano gli empty **Fre_Rotazione** (asse 
 | Asse | Supporto | Bloccaggio |
 |---|---|---|
 | Perno freno (barra M8) | 2 × 608ZZ nelle spalle `Base_Spalla_DX/SX` | pacco serrato da due dadi autobloccanti: dado, rondella, distanziale, cuscinetto, distanziale, braccio, … Il perno gira insieme al braccio. |
-| Albero acceleratore (vite M8×80) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: manopola, distanziale, cuscinetto, tubo, cuscinetto, tamburo (il suo spallamento fa da distanziale), dado incassato nella sede esagonale del tamburo. Il dado deve stare sul tratto filettato: con la M8×80 (b = 22 mm) il filetto inizia 58 mm sotto la testa, prima della faccia di serraggio. Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
+| Albero acceleratore (vite M8×80) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: manopola, distanziale, cuscinetto, tamburo, cuscinetto, distanziale, dado. Il dado deve stare sul tratto filettato: con la M8×80 (b = 22 mm) il filetto inizia 58 mm sotto la testa, prima della faccia di serraggio. Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
 
 **Manicotti (al posto dei giunti flessibili):** stampati, Ø16 × 16 mm. Da un lato un foro da 8 profondo 8 per
 l'M8, dall'altro un foro da 6 profondo 7 per l'albero del potenziometro, con due grani M3 (fori da 2,5 da
@@ -49,22 +50,21 @@ battuta posteriore sul fermo. Il braccio originale è conservato nella collezion
 `Acc_Supporto` segue lo stesso linguaggio del braccio:
 - **Forma:** intersezione di profilo laterale (`SUP_SIDE`) e frontale (`SUP_FRONT`). Il naso è smussato e il fondo
   inclinato prosegue il dorso del braccio. Il tetto ha gli spigoli tagliati e una scanalatura a V.
-- **Alleggerimento:** tasche sui fianchi (4,5 mm di parete attorno al foro dell'albero), finestre a traliccio sulle
-  pareti della gabbia, una finestra nel fondo.
-- **Peso:** volume 62,1 cm³ contro 75,9 (−18%); il coperchio pesa 3,6 cm³ in più.
+- **Alleggerimento:** vano aperto fra i cuscinetti, finestre a traliccio sulle pareti della gabbia, una finestra nel
+  fondo.
+- **Peso:** volume 51,0 cm³ contro 75,9 (−33%).
 
-La gabbia è chiusa dal **coperchio a slitta** `Acc_Coperchio`: entra da dietro in due guide ricavate nelle pareti,
-va in battuta sul blocco dei cuscinetti e si ferma con una vite M3 svasata nella parete del potenziometro.
+**Vano del tamburo**, fra i cuscinetti, aperto con una finestra sopra (18 mm) e due sui lati (alte 21 mm). Dietro il
+cuscinetto anteriore resta uno spallamento di 4 mm, che regge la spinta della frenata. La gabbia posteriore resta
+aperta sopra, così si raggiungono dado e grani del manicotto.
 
-**Cambio dell'elastico:** si svita la vite, si sfila il coperchio all'indietro, si sgancia l'elastico dal fungo e dal
-nottolino e si mette quello nuovo. Non serve smontare nient'altro. Dalla stessa apertura si raggiungono anche i
-grani del manicotto.
+**Cambio dell'elastico:** dalla finestra laterale si sgancia l'elastico dal fungo e dal nottolino e si mette quello
+nuovo. Non servono attrezzi.
 
 **Robustezza**
-- Il dado posteriore è incassato nella sede esagonale del tamburo, quindi non può svitarsi e il tamburo non può
-  slittare sull'albero.
-- I finecorsa lavorano faccia contro faccia (dente radiale contro spallette radiali), non su uno spigolo.
-- Nessun carico arriva al potenziometro.
+- La chiavetta di finecorsa è un blocco pieno che sale dal fondo, proprio sopra il tenone. Le battute sono faccia
+  contro faccia (facce radiali).
+- Il potenziometro non riceve né l'urto di fine corsa né la tirata dell'elastico.
 
 ## Componenti da acquistare
 | Q.tà | Componente |
@@ -77,14 +77,13 @@ grani del manicotto.
 | 1 | Vite M5×40 + dado autobloccante M5 (fissa il blocco acceleratore alla forcella del braccio) |
 | 1 | Molla di compressione: Ø esterno 20 mm, Ø interno ≥ 14 mm, L0 46 mm, **lunghezza a pacco ≤ 14 mm** (a fine corsa è compressa a 15 mm) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
-| 1 | Vite M3×8 a testa svasata (coperchio) |
 | 12 | Viti da legno 4×16 |
 | 1 | Multistrato 18 mm, 136×126 mm |
 
 ## Parti da stampare
 `Base_Spalla_DX`, `Base_Spalla_SX`, `Base_SupportoPot_Freno`, `Base_TorrettaMolla`, `Base_FermoRiposo`,
-`Acc_Supporto`, `Acc_Coperchio`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
-4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A`, `Acc_Tubo`.
+`Acc_Supporto`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
+4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B`.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.
 
 ## Da rivedere più avanti
