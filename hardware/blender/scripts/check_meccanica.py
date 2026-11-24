@@ -96,4 +96,32 @@ for x, y in [('Acc_Giunto', 'Acc_Albero'), ('Acc_Giunto', 'Acc_DadoPosteriore'),
              ('Fre_Potenziometro', 'Fre_Perno'), ('Fre_Potenziometro', 'Fre_Dado_SX')]:
     if T[x].overlap(T[y]):
         problems += 1; print(f"catena interna: {x} x {y}")
+# molle del freno: nel modello sono rigide; qui si ricostruiscono dal perno del braccio (che ruota)
+# all'ancoraggio (fisso) e si verifica che restino libere lungo la corsa
+def _centro(n):
+    o = D.objects[n]
+    return sum((o.matrix_world @ Vector(c) for c in o.bound_box), Vector()) / 8
+
+
+mv = [D.objects['Fre_Molla'].matrix_world @ v.co for v in D.objects['Fre_Molla'].data.vertices]
+MX = [sum(v.x for v in mv if v.x * s > 0) / sum(1 for v in mv if v.x * s > 0) for s in (1, -1)]
+MR = (max(v.x for v in mv) - min(v.x for v in mv if v.x > 0)) / 2
+SKIP = {'Fre_Molla', 'Fre_PernoMolle', 'Base_PernoMolle'}
+for b in (0, 10, 20, 30):
+    pose(b, 0)
+    T = trees()
+    h, a_ = _centro('Fre_PernoMolle'), _centro('Base_PernoMolle')
+    bad = []
+    for mx in MX:
+        p0, p1 = Vector((mx, h.y, h.z)), Vector((mx, a_.y, a_.z))
+        d = (p1 - p0).normalized(); u = d.orthogonal().normalized(); w = d.cross(u)
+        ring = lambda p: [p + (u * math.cos(2 * math.pi * k / 16) + w * math.sin(2 * math.pi * k / 16)) * MR for k in range(16)]
+        vs = ring(p0) + ring(p1)
+        fs = [(k, (k + 1) % 16, 16 + (k + 1) % 16, 16 + k) for k in range(16)]
+        tm = BVHTree.FromPolygons(vs, fs)
+        bad += [n for n in ALL if n not in SKIP and tm.overlap(T[n])]
+    problems += len(bad)
+    L = (h - a_).length * 1000
+    print(f"molle freno {b:2d}°: gancio-gancio {L:.1f} mm  " + ("libere" if not bad else "toccano " + ", ".join(sorted(set(bad)))))
+pose(0, 0)
 print("TOTALE collisioni impreviste:", problems)

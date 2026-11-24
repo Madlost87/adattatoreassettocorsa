@@ -12,11 +12,11 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
   Il potenziometro è anche qui 1:1 tramite manicotto stampato: 90° corrispondono a circa 1.350 punti ADC.
 - **Ritorni e finecorsa**
   - Freno: **due molle a trazione dietro il braccio** (lato utente), che tirano il braccio verso di te contro il
-    `Base_FermoRiposo`. Sono agganciate alle estremità di un perno M5 che attraversa il braccio nella zona piena
-    sopra il mozzo, ai due lati (x = ±26), e a un secondo perno M5 sul supporto `Base_AncoraMolle`. Il supporto è
+    `Base_FermoRiposo`. Sono agganciate alle estremità di un perno (vite M8×80) che attraversa il braccio nella zona
+    piena sopra il mozzo, ai due lati (x = ±27,5), e a un secondo perno uguale sul supporto `Base_AncoraMolle`. Il supporto è
     posizionato in automatico perpendicolare al raggio del braccio, cioè dove le molle danno più coppia.
-    Lunghezza gancio-gancio: 52 mm a riposo (4 mm di precarico), 68,5 mm a 30°. Le molle sono libere lungo tutta
-    la corsa. A 30° il braccio va in battuta sul perno del `Base_FinecorsaFreno`, davanti.
+    Lunghezza gancio-gancio: 52 mm a riposo (4 mm di precarico), 67,5 mm a 30°. Le molle sono libere lungo tutta
+    la corsa (verificato da `check_meccanica.py`). A 30° il braccio va in battuta sul perno del `Base_FinecorsaFreno`, davanti.
   - Acceleratore: un **tamburo** (`Acc_Tamburo`, Ø25) fra i due cuscinetti, al posto del tubo distanziale, in un
     vano aperto sopra e sui due lati. Il ritorno lo fa un elastico ad anello, agganciato a un nottolino nella gola
     del tamburo e a un fungo sul fondo del vano: girando la manopola l'elastico si avvolge sulla gola (raggio 9).
@@ -31,7 +31,7 @@ Per provare i movimenti in Blender si ruotano gli empty **Fre_Rotazione** (asse 
 ## Cuscinetti e assi
 | Asse | Supporto | Bloccaggio |
 |---|---|---|
-| Perno freno (barra M8) | 2 × 608ZZ nelle spalle `Base_Spalla_DX/SX` | pacco serrato da due dadi autobloccanti: dado, rondella, distanziale, cuscinetto, distanziale, braccio, … Il perno gira insieme al braccio. |
+| Perno freno (vite M8×80) | 2 × 608ZZ nelle spalle `Base_Spalla_DX/SX` | pacco serrato fra la testa della vite (lato DX) e il dado autobloccante (lato SX): testa, distanziale, cuscinetto, distanziale, braccio, distanziale, cuscinetto, distanziale, rondella, dado. La punta prosegue per 6 mm nel manicotto del potenziometro. Il perno gira insieme al braccio. Il cuscinetto DX lavora sul gambo liscio, quello SX ha 4 mm su 7 sul filetto (inizia 22 mm prima della punta). |
 | Albero acceleratore (vite M8×80) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: manopola, distanziale, cuscinetto, tamburo, cuscinetto, distanziale, dado. Il dado deve stare sul tratto filettato: con la M8×80 (b = 22 mm) il filetto inizia 58 mm sotto la testa, prima della faccia di serraggio. Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
 
 **Manicotti (al posto dei giunti flessibili):** stampati, Ø16 × 16 mm. Da un lato un foro da 8 profondo 8 per
@@ -39,8 +39,13 @@ l'M8, dall'altro un foro da 6 profondo 7 per l'albero del potenziometro, con due
 maschiare). Il potenziometro è fissato nella stessa parte che porta i cuscinetti, quindi l'allineamento è
 garantito dalla stampa e non serve un giunto flessibile.
 
-**Tolleranze:** fori +0,5 mm sul diametro; sedi dei 608 a Ø22,15 mm (forzamento leggero, da verificare con una
-stampa di prova).
+**Tolleranze:** fori +0,75 mm sul diametro (M8 → 8,75, M5 → 5,75, alberi dei potenziometri → 6,75, boccole M7 → 7,75,
+viti da legno → 4,75), stesso gioco sul tenone nella forcella. Le sedi dei 608 restano a Ø22,15 mm: sono un forzamento,
+non un gioco, e con +0,75 il cuscinetto girerebbe nella sede.
+
+**Viteria unificata:** tutte le viti grosse sono M8×80 parzialmente filettate (perno freno, albero acceleratore,
+due perni delle molle), con dadi autobloccanti M8 uguali. Restano una sola M5×40 (blocco acceleratore), i grani M3×5
+e le viti da legno 4×16.
 
 ## Braccio del freno
 `Fre_Braccio` è generato dallo script (sezione 0b) in stile hard surface. È l'intersezione di un profilo
@@ -74,16 +79,16 @@ nuovo. Non servono attrezzi.
 | Q.tà | Componente |
 |---|---|
 | 4 | Cuscinetti 608ZZ (8×22×7) |
-| 1 | Barra filettata M8, 96 mm (perno freno) + 2 dadi M8 autobloccanti + 2 rondelle M8 |
-| 1 | Vite M8×80 testa esagonale **parzialmente filettata** (DIN 931, classe 8.8) + 1 dado M8 autobloccante |
+| 4 | Viti M8×80 testa esagonale **parzialmente filettata** (DIN 931, classe 8.8): perno freno, albero acceleratore, 2 perni molle |
+| 4 | Dadi M8 autobloccanti |
+| 3 | Rondelle M8 |
 | 4 | Grani M3×5 (fissano i manicotti) |
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
 | 1 | Vite M5×40 + dado autobloccante M5 (fissa il blocco acceleratore alla forcella del braccio) |
-| 2 | Molle a trazione uguali, con ganci: Ø esterno circa 10 mm, L0 gancio-gancio 48 mm, **allungamento ammesso ≥ 22 mm** (in uso arrivano a +20,5) |
-| 2 | Viti M5×70 + dadi autobloccanti + 4 rondelle (perni delle molle) |
+| 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 12–13 mm, L0 gancio-gancio 48 mm, **allungamento ammesso ≥ 22 mm** (in uso arrivano a +19,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
 | 16 | Viti da legno 4×16 |
-| 1 | Multistrato 18 mm, 136×151 mm |
+| 1 | Multistrato 18 mm, 134×150 mm |
 
 ## Parti da stampare
 `Base_Spalla_DX`, `Base_Spalla_SX`, `Base_SupportoPot_Freno`, `Base_FinecorsaFreno`, `Base_AncoraMolle`, `Base_FermoRiposo`,
@@ -92,7 +97,7 @@ nuovo. Non servono attrezzi.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.
 
 ## Da rivedere più avanti
-- Design estetico e verifica delle forze (spessori delle parti stampate, rigidità della torretta).
+- Design estetico e verifica delle forze (spessori delle parti stampate).
 - Le molle nel modello sono solo rappresentative e non si deformano durante la simulazione.
 - **Firmware:** oggi espone solo l'asse dell'acceleratore (X). Per il freno serve un secondo asse HID e la
   relativa calibrazione.

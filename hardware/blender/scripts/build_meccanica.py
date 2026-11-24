@@ -22,21 +22,23 @@ PY, PZ = 53.5, -159.6          # asse perno freno (parallelo a X)
 AX, AZ = 0.0, 4.3              # asse acceleratore (parallelo a Y)
 PT = -189.6                    # faccia superiore del multistrato
 PLY = 18.0                     # spessore multistrato
-TOL = 0.5                      # gioco sui fori (diametro)
+TOL = 0.75                     # gioco sui fori (diametro)
 SEAT = 22.15                   # sede cuscinetto 608 (forzamento leggero)
 FRENO_CORSA = 30.0             # gradi, in avanti
 ACC_CORSA = 90.0               # gradi, orario visto dall'utente
 S_Z = PZ + 40.0                # quota asse molla freno (40 mm sopra il perno)
 # ritorno freno: due molle a TRAZIONE dietro il braccio (lato utente), tirano il braccio verso l'utente
-MOLLA_X = (-26.0, 26.0)          # molle ai lati del braccio, agganciate alle estremita' dei perni
-MOLLA_R = 5.0                  # molla OD10
-PERNO_BR = (37.5, -131.0)      # (y, z) perno M5 sul braccio, zona piena sopra il mozzo
+MOLLA_X = (-27.5, 27.5)        # molle ai lati del braccio, agganciate alle estremita' dei perni
+MOLLA_R = 6.25                 # molla OD12.5 (ganci per perno M8)
+PERNO_BR = (40.0, -132.0)      # (y, z) perno M8 sul braccio, zona piena sopra il mozzo
+FRE_BRG = 23.0                 # faccia interna dei cuscinetti del freno (|x|)
+M8_HOLE = (8 + TOL) / 2
 MOLLA_L_RIPOSO = 52.0          # lunghezza gancio-gancio a riposo (molla L0 48 -> 4 mm di precarico)
 STOP_GAP, STOP_R = 34.0, 6.0   # finecorsa anteriore: distanza dalla faccia del braccio, raggio del perno
 M5_Y, M5_Z = 53.1, -25.9       # foro trasversale esistente in cima al braccio
 GIU_L, GIU_R = 16.0, 8.0       # manicotto stampato albero M8 -> potenziometro (al posto del giunto flessibile)
 POT_SH, POT_BUSH = 15.0, 7.0   # potenziometro: albero 15 mm dalla battuta, boccola M7 lunga 7
-FRE_G0, ACC_G0 = -44.1, 84.5   # inizio dei manicotti (subito dopo i dadi)
+FRE_G0, ACC_G0 = -42.1, 84.5   # inizio dei manicotti (subito dopo i dadi)
 
 C_LEGNO = (0.76, 0.62, 0.45, 1)
 C_BASE = (0.90, 0.55, 0.20, 1)
@@ -209,7 +211,7 @@ def sleeve(axis, c, g0, sgn):
         x, y = (q(d), c[0]) if axis == 'X' else (c[0], q(d))
         holes.append(cyl('Z', (x, y), 1.25, c[1], c[1] + GIU_R + 1, 16))      # foro per maschiare M3
     return cyl(axis, c, GIU_R, *a(0, GIU_L), 48), \
-        [cyl(axis, c, 4.15, *a(-1, 8), 32), cyl(axis, c, 3.1, *a(9, GIU_L + 1), 32)] + holes
+        [cyl(axis, c, M8_HOLE, *a(-1, 8), 32), cyl(axis, c, (6 + TOL) / 2, *a(9, GIU_L + 1), 32)] + holes
 
 
 def pot_mesh(axis, c, mount, sgn):
@@ -234,7 +236,7 @@ bpy.context.view_layer.update()
 
 for n in ('Acc_Blocco', 'CUT_Acc_Blocco_Scasso', 'Acc_Tenone', 'CUT_Acc_SedeDado', 'Acc_DadoGiunto',
           'CUT_Acc_ForoPot', 'CUT_Fre_ForoPot', 'Acc_LevaRitorno', 'Acc_PernoMolla', 'Acc_MollaRitorno',
-          'Acc_Tubo', 'Acc_Coperchio', 'Base_TorrettaMolla'):
+          'Acc_Tubo', 'Acc_Coperchio', 'Base_TorrettaMolla', 'Fre_Rondella_DX', 'Fre_Dado_DX'):
     remove(n)
 if D.objects.get('Acc_DadoAnteriore') and not D.objects.get('Acc_TestaVite'):
     D.objects['Acc_DadoAnteriore'].name = 'Acc_TestaVite'
@@ -248,7 +250,7 @@ ARM_BACK = [(38, -20.7), (38, -40), (42, -55), (41, -75), (38, -96), (31, -120),
 ARM_HW = [(-180, 20), (-142, 20), (-112, 15), (-80, 13), (-48, 13), (-38, 16), (-20.7, 16)]
 ARM_HUB_R = 14.0
 ARM_WALL, ARM_RIB = 5.0, 4.0           # spessore cornice e diagonali del traliccio
-ARM_WIN = [(-124, -111, +1), (-106, -79, -1), (-74, -48, +1)]   # finestre: z0, z1, verso della diagonale
+ARM_WIN = [(-122, -111, +1), (-106, -79, -1), (-74, -48, +1)]   # finestre: z0, z1, verso della diagonale
 ARM_GROOVE = [(ARM_BACK, -118, -46, +1), (ARM_FRONT, -100, -46, -1)]   # scanalature: profilo, z0, z1, lato
 ARM_CHAMFER = 1.0
 C_FRE = (0.78, 0.50, 0.70, 1)
@@ -349,8 +351,8 @@ hw = [(x, z) for z, x in ARM_HW] + [(-x, z) for z, x in reversed(ARM_HW)]
 apply_bool(arm, [prism(hw, 'Y', 0, 100)], 'INTERSECT')
 apply_bool(arm, arm_windows() + arm_grooves() + [
     box(-11.1, 11.1, 20, 80, -36, -15),                                   # forcella per il tenone (22.2)
-    cyl('X', PERNO_BR, (5 + TOL) / 2, -35, 35, 32),                       # perno M5 delle molle
-    cyl('X', (PY, PZ), (8 + TOL) / 2, -30, 30, 32),                       # perno M8
+    cyl('X', PERNO_BR, M8_HOLE, -35, 35, 32),                              # perno M8 delle molle
+    cyl('X', (PY, PZ), M8_HOLE, -30, 30, 32),                       # perno M8
     cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -30, 30, 32)], 'DIFFERENCE')    # vite M5
 chamfer(arm)
 
@@ -390,20 +392,21 @@ print(f"finecorsa: perno lungo {BOSS_L:.1f} mm   ancora molle y={ANCORA[0]:.1f} 
 
 # ------------------------------------------------------------------ 2. BASE (fissa)
 FC, AC_ = pot_chain(FRE_G0, -1), pot_chain(ACC_G0, 1)
-put('Base_Multistrato', box(-86, 50, ANCORA[0] - 20, POST_Y + 20, PT - PLY, PT), 'Base', C_LEGNO)
-hole_wood = lambda x, y: cyl('Z', (x, y), 2.25, PT - 1, PT + 7, 24)      # viti legno 4 mm
+put('Base_Multistrato', box(-84, 50, ANCORA[0] - 20, POST_Y + 20, PT - PLY, PT), 'Base', C_LEGNO)
+hole_wood = lambda x, y: cyl('Z', (x, y), (4 + TOL) / 2, PT - 1, PT + 7, 24)      # viti legno 4 mm
 
 for s, nm in ((1, 'DX'), (-1, 'SX')):
-    xs = sorted((23 * s, 32 * s))
-    xf = sorted((22 * s, 34 * s))
-    seat = sorted((25 * s, 32.5 * s)) if s > 0 else sorted((-32.5, -25))
-    lip = sorted((22.5 * s, 25.5 * s))
+    b0 = FRE_BRG
+    xs = sorted(((b0 - 2) * s, (b0 + 7) * s))
+    xf = sorted(((b0 - 3) * s, (b0 + 9) * s))
+    seat = sorted((b0 * s, (b0 + 7.5) * s))
+    lip = sorted(((b0 - 2.5) * s, (b0 + 0.5) * s))
     printed(f'Base_Spalla_{nm}', 'Base', C_BASE,
             box(xs[0], xs[1], PY - 16, PY + 16, PT, PZ),
             union=[cyl('X', (PY, PZ), 16, xs[0], xs[1], 64), box(xf[0], xf[1], PY - 30, PY + 30, PT, PT + 5)],
             cut=[cyl('X', (PY, PZ), SEAT / 2, seat[0], seat[1], 64),
                  cyl('X', (PY, PZ), 8, lip[0], lip[1], 48),
-                 hole_wood(28 * s, PY - 23), hole_wood(28 * s, PY + 23)])
+                 hole_wood((b0 + 3) * s, PY - 23), hole_wood((b0 + 3) * s, PY + 23)])
 
 printed('Base_SupportoPot_Freno', 'Base', C_BASE,
         box(*sorted(FC['wall']), PY - 16, PY + 16, PT, PZ),
@@ -420,9 +423,9 @@ printed('Base_FinecorsaFreno', 'Base', C_BASE,                         # battuta
 
 ay, az = ANCORA
 printed('Base_AncoraMolle', 'Base', C_BASE,                           # ancoraggio delle molle di ritorno
-        prism([(ay - 14, PT), (ay + 10, PT), (ay + 6, az + 7), (ay - 6, az + 7)], 'X', -17, 17),
-        union=[box(-32, 32, ay - 14, ay + 10, PT, PT + 5)],
-        cut=[cyl('X', ANCORA, (5 + TOL) / 2, -35, 35, 32),
+        prism([(ay - 14, PT), (ay + 12, PT), (ay + 8, az + 9), (ay - 8, az + 9)], 'X', -17, 17),
+        union=[box(-32, 32, ay - 14, ay + 12, PT, PT + 5)],
+        cut=[cyl('X', ANCORA, M8_HOLE, -35, 35, 32),
              hole_wood(-27, ay - 8), hole_wood(27, ay - 8), hole_wood(-27, ay + 5), hole_wood(27, ay + 5)])
 
 back_y = min(tree.ray_cast(Vector((x * MM, -0.3, z * MM)), Vector((0, 1, 0)))[0].y
@@ -433,21 +436,27 @@ printed('Base_FermoRiposo', 'Base', C_BASE,
         cut=[hole_wood(-16, 22.5), hole_wood(16, 22.5)])
 
 # ------------------------------------------------------------------ 3. FRENO
-put('Fre_Perno', cyl('X', (PY, PZ), 4, -51, 45, 32), 'Freno', C_ACQ, True)          # barra M8 L96
+# vite M8x80 TE parz. filettata: testa sul lato DX, dado sul lato SX, punta nel manicotto (filetto da x -26)
+B0 = FRE_BRG
+put('Fre_Perno', cyl('X', (PY, PZ), 4, B0 + 9 - 80, B0 + 9, 32), 'Freno', C_ACQ, True)
+put('Fre_TestaVite', hexnut('X', (PY, PZ), 13, 0.5, B0 + 9, B0 + 14), 'Freno', C_ACQ, True)
 for s, nm in ((1, 'DX'), (-1, 'SX')):
     def X(a, b):
         return sorted((a * s, b * s))
-    put(f'Fre_Cuscinetto_{nm}', tube('X', (PY, PZ), 11, 4.05, *X(25, 32)), 'Freno', C_ACQ, True)
-    put(f'Fre_Distanziale_{nm}_int', tube('X', (PY, PZ), 6, 4.25, *X(20, 25)), 'Freno', C_BASE)
-    put(f'Fre_Distanziale_{nm}_est', tube('X', (PY, PZ), 6, 4.25, *X(32, 34)), 'Freno', C_BASE)
-    put(f'Fre_Rondella_{nm}', tube('X', (PY, PZ), 8, 4.2, *X(34, 35.6)), 'Freno', C_ACQ, True)
-    put(f'Fre_Dado_{nm}', hexnut('X', (PY, PZ), 13, 4.1, *X(35.6, 43.6)), 'Freno', C_ACQ, True)
+    put(f'Fre_Cuscinetto_{nm}', tube('X', (PY, PZ), 11, 4.05, *X(B0, B0 + 7)), 'Freno', C_ACQ, True)
+    put(f'Fre_Distanziale_{nm}_int', tube('X', (PY, PZ), 6, M8_HOLE, *X(20, B0)), 'Freno', C_BASE)
+    put(f'Fre_Distanziale_{nm}_est', tube('X', (PY, PZ), 6, M8_HOLE, *X(B0 + 7, B0 + 9)), 'Freno', C_BASE)
+put('Fre_Rondella_SX', tube('X', (PY, PZ), 8, 4.2, -(B0 + 10.6), -(B0 + 9)), 'Freno', C_ACQ, True)
+put('Fre_Dado_SX', hexnut('X', (PY, PZ), 13, 4.1, -(B0 + 18.6), -(B0 + 10.6)), 'Freno', C_ACQ, True)
 b_, c_ = sleeve('X', (PY, PZ), FRE_G0, -1)
 printed('Fre_Giunto', 'Freno', C_BASE, b_, cut=c_)
 put('Fre_DadoPot', hexnut('X', (PY, PZ), 10, 3.6, *sorted(FC['nut'])), 'Freno', C_ACQ, True)
 put('Fre_Potenziometro', pot_mesh('X', (PY, PZ), FC['mount'], 1), 'Freno', C_ACQ, True)
-put('Fre_PernoMolle', cyl('X', PERNO_BR, 2.5, -32, 32, 24), 'Freno', C_ACQ, True)   # vite M5x70 + dado
-put('Base_PernoMolle', cyl('X', ANCORA, 2.5, -32, 32, 24), 'Base', C_ACQ, True)       # vite M5x70 + dado
+def perno_molle(c):                                          # vite M8x80 + rondella + dado autobloccante
+    return merge(cyl('X', c, 4, -45, 35, 32), hexnut('X', c, 13, 0.5, 35, 40),
+                 tube('X', c, 8, 4.2, -36.6, -35), hexnut('X', c, 13, 4.1, -44.6, -36.6))
+put('Fre_PernoMolle', perno_molle(PERNO_BR), 'Freno', C_ACQ, True)
+put('Base_PernoMolle', perno_molle(ANCORA), 'Base', C_ACQ, True)
 put('Fre_Molla', merge(*[rod((mx, PERNO_BR[0], PERNO_BR[1]), (mx, ay, az), MOLLA_R, 24) for mx in MOLLA_X]),
     'Freno', C_MOLLA, True)                                                          # 2 molle a trazione
 
@@ -519,7 +528,7 @@ put('Acc_Cuscinetto_A', tube('Y', (AX, AZ), 11, 4.05, 28, 35), 'Acceleratore', C
 put('Acc_Cuscinetto_B', tube('Y', (AX, AZ), 11, 4.05, 63, 70), 'Acceleratore', C_ACQ, True)
 put('Acc_TestaVite', hexnut('Y', (AX, AZ), 13, 0.5, 6.8, 11.8), 'Acceleratore', C_ACQ, True)
 put('Acc_Albero', cyl('Y', (AX, AZ), 4, 11.8, 91.8, 32), 'Acceleratore', C_ACQ, True)    # vite M8x80 TE parz. filettata (filetto da y 69.8)
-put('Acc_Distanziale_A', tube('Y', (AX, AZ), 6, 4.25, 25.6, 28), 'Acceleratore', C_ACC)
+put('Acc_Distanziale_A', tube('Y', (AX, AZ), 6, M8_HOLE, 25.6, 28), 'Acceleratore', C_ACC)
 # tamburo fra gli anelli interni: gola per l'elastico + cava per la chiavetta (estremi a -W/2 e ACC_CORSA+W/2)
 tam = printed('Acc_Tamburo', 'Acceleratore', C_ACC,
               cyl('Y', (AX, AZ), 6, 35, 63, 48),
@@ -527,13 +536,13 @@ tam = printed('Acc_Tamburo', 'Acceleratore', C_ACC,
                      cyl('Y', (AX, AZ), TAM_GOLA_R, TAM_GOLA[0] - 0.5, TAM_GOLA[1] + 0.5, 48),
                      cyl('Y', (AX, AZ), TAM_R, TAM_GOLA[1], VANO_Y[1] - 0.3, 64),
                      prism(radial_bar(NOTT_PHI, TAM_GOLA_R - 0.5, 11.5, 3.0), 'Y', TAM_GOLA[0] + 0.4, TAM_GOLA[1] - 0.4)],
-              cut=[cyl('Y', (AX, AZ), 4.25, 34, 64, 32),
+              cut=[cyl('Y', (AX, AZ), M8_HOLE, 34, 64, 32),
                    prism([(AX, AZ)] + arc(TAM_R + 3, -CHIAVE_W / 2, ACC_CORSA + CHIAVE_W / 2, 36), 'Y', *TAM_CAVA)])
 # il fondo della cava (r 9) resta: si ripristina il cilindro interno
 apply_bool(tam, [cyl('Y', (AX, AZ), TAM_GOLA_R, TAM_CAVA[0] - 0.1, TAM_CAVA[1] + 0.1, 48)], 'UNION')
-apply_bool(tam, [cyl('Y', (AX, AZ), 4.25, 34, 64, 32)], 'DIFFERENCE')
+apply_bool(tam, [cyl('Y', (AX, AZ), M8_HOLE, 34, 64, 32)], 'DIFFERENCE')
 chamfer(tam, 0.5)
-put('Acc_Distanziale_B', tube('Y', (AX, AZ), 6, 4.25, 70, 76), 'Acceleratore', C_ACC)
+put('Acc_Distanziale_B', tube('Y', (AX, AZ), 6, M8_HOLE, 70, 76), 'Acceleratore', C_ACC)
 put('Acc_DadoPosteriore', hexnut('Y', (AX, AZ), 13, 4.1, 76, 84), 'Acceleratore', C_ACQ, True)
 b_, c_ = sleeve('Y', (AX, AZ), ACC_G0, 1)
 printed('Acc_Giunto', 'Acceleratore', C_ACC, b_, cut=c_)
@@ -564,7 +573,7 @@ bpy.context.view_layer.update()
 ACC_ROT = ['Acc_Manopola', 'Acc_TestaVite', 'Acc_Flangia', 'Acc_Rondella', 'Acc_Albero', 'Acc_Distanziale_A',
            'Acc_Tamburo', 'Acc_Distanziale_B', 'Acc_DadoPosteriore', 'Acc_Giunto']
 FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
-           'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_Rondella_DX', 'Fre_Rondella_SX', 'Fre_Dado_DX', 'Fre_Dado_SX', 'Fre_Giunto',
+           'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_TestaVite', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
            'Acc_Supporto', 'Acc_Cuscinetto_A', 'Acc_Cuscinetto_B', 'Acc_DadoPot', 'Acc_Potenziometro',
            'Acc_Elastico']
 for n in ACC_ROT:
