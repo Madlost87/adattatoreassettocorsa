@@ -37,8 +37,8 @@ OK = {frozenset(p) for p in [
     ('Fre_Giunto', 'Fre_Potenziometro'), ('Fre_Braccio', 'Fre_Molla'), ('Fre_Braccio', 'Base_FermoRiposo'),
     ('Acc_Albero', 'Acc_Cuscinetto_A'), ('Acc_Albero', 'Acc_Cuscinetto_B'),
     ('Acc_Distanziale_A', 'Acc_Cuscinetto_A'), ('Acc_Tubo', 'Acc_Cuscinetto_A'), ('Acc_Tubo', 'Acc_Cuscinetto_B'),
-    ('Acc_Distanziale_B', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
-    ('Acc_LevaRitorno', 'Acc_MollaRitorno'), ('Acc_LevaRitorno', 'Acc_Supporto')]}
+    ('Acc_Tamburo', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
+    ('Acc_Tamburo', 'Acc_Elastico'), ('Acc_Tamburo', 'Acc_Supporto')]}
 
 
 def trees():
@@ -79,8 +79,8 @@ FC = -math.degrees(fre.constraints[0].min_x)
 AC = math.degrees(acc.constraints[0].max_y)
 for b, a, x, y in [(-0.5, 0, 'Fre_Braccio', 'Base_FermoRiposo'), (0.5, 0, 'Fre_Braccio', 'Base_FermoRiposo'),
                    (FC - 0.5, 0, 'Fre_Braccio', 'Base_TorrettaMolla'), (FC + 0.5, 0, 'Fre_Braccio', 'Base_TorrettaMolla'),
-                   (0, -0.5, 'Acc_LevaRitorno', 'Acc_Supporto'), (0, 0.5, 'Acc_LevaRitorno', 'Acc_Supporto'),
-                   (0, AC - 0.5, 'Acc_LevaRitorno', 'Acc_Supporto'), (0, AC + 0.5, 'Acc_LevaRitorno', 'Acc_Supporto')]:
+                   (0, -0.5, 'Acc_Tamburo', 'Acc_Supporto'), (0, 0.5, 'Acc_Tamburo', 'Acc_Supporto'),
+                   (0, AC - 0.5, 'Acc_Tamburo', 'Acc_Supporto'), (0, AC + 0.5, 'Acc_Tamburo', 'Acc_Supporto')]:
     pose(b, a)
     T = trees()
     print(f"finecorsa freno {b:5.1f}° acc {a:5.1f}°: {x} / {y} -> {'tocca' if T[x].overlap(T[y]) else 'libero'}")
@@ -92,6 +92,8 @@ pose(0, 0)
 T = trees()
 for x, y in [('Acc_Giunto', 'Acc_Albero'), ('Acc_Giunto', 'Acc_DadoPosteriore'), ('Acc_Giunto', 'Acc_DadoPot'),
              ('Acc_Potenziometro', 'Acc_Albero'), ('Acc_Potenziometro', 'Acc_DadoPosteriore'),
+             ('Acc_Coperchio', 'Acc_Tamburo'), ('Acc_Coperchio', 'Acc_Giunto'), ('Acc_Coperchio', 'Acc_DadoPosteriore'),
+             ('Acc_Coperchio', 'Acc_Supporto'),
              ('Fre_Giunto', 'Fre_Perno'), ('Fre_Giunto', 'Fre_Dado_SX'), ('Fre_Giunto', 'Fre_DadoPot'),
              ('Fre_Potenziometro', 'Fre_Perno'), ('Fre_Potenziometro', 'Fre_Dado_SX')]:
     if T[x].overlap(T[y]):

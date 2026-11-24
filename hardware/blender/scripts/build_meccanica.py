@@ -28,7 +28,6 @@ FRENO_CORSA = 30.0             # gradi, in avanti
 ACC_CORSA = 90.0               # gradi, orario visto dall'utente
 S_Z = PZ + 40.0                # quota asse molla freno (40 mm sopra il perno)
 MOLLA_L0, MOLLA_PRE = 46.0, 3.0
-LEVA_R, LEVA_W = 30.0, 6.0     # leva di ritorno acceleratore: lunghezza, larghezza
 M5_Y, M5_Z = 53.1, -25.9       # foro trasversale esistente in cima al braccio
 GIU_L, GIU_R = 16.0, 8.0       # manicotto stampato albero M8 -> potenziometro (al posto del giunto flessibile)
 POT_SH, POT_BUSH = 15.0, 7.0   # potenziometro: albero 15 mm dalla battuta, boccola M7 lunga 7
@@ -229,7 +228,8 @@ for en in ('Acc_Rotazione', 'Fre_Rotazione'):
 bpy.context.view_layer.update()
 
 for n in ('Acc_Blocco', 'CUT_Acc_Blocco_Scasso', 'Acc_Tenone', 'CUT_Acc_SedeDado', 'Acc_DadoGiunto',
-          'CUT_Acc_ForoPot', 'CUT_Fre_ForoPot'):
+          'CUT_Acc_ForoPot', 'CUT_Fre_ForoPot', 'Acc_LevaRitorno', 'Acc_PernoMolla', 'Acc_MollaRitorno',
+          'Acc_Distanziale_B'):
     remove(n)
 if D.objects.get('Acc_DadoAnteriore') and not D.objects.get('Acc_TestaVite'):
     D.objects['Acc_DadoAnteriore'].name = 'Acc_TestaVite'
@@ -428,48 +428,78 @@ put('Fre_Potenziometro', pot_mesh('X', (PY, PZ), FC['mount'], 1), 'Freno', C_ACQ
 put('Fre_Molla', tube('Y', (0, S_Z), 10, 8.5, ARM_FACE_Y, POST_Y, 32), 'Freno', C_MOLLA, True)
 
 # ------------------------------------------------------------------ 4. ACCELERATORE
-# la leva batte su uno smusso a 45° (parallelo alla leva) dello spigolo interno delle pareti: parete alzata di STOP_CH
-STOP_CH = 1.5
-WALL_TOP = AZ + (13 * math.cos(math.radians(ACC_CORSA / 2)) - LEVA_W / 2) / math.sin(math.radians(ACC_CORSA / 2)) + STOP_CH
-ANCH = (-40.0, AZ + 5.0)
+# Ritorno e finecorsa: tamburo sull'albero (fa da distanziale e blocca il dado in una sede esagonale).
+#   - elastico (elastico per capelli / O-ring 10x1.5) ad anello: nottolino nella gola del tamburo -> fungo sul fondo
+#   - dente sul tamburo (30°) che batte su due spallette radiali nel fondo della gabbia, a 0° e ACC_CORSA
+#   - coperchio a slitta nelle guide delle pareti, una vite M3: si toglie per cambiare l'elastico
 SUP_TOP, SUP_BOT, SUP_END = AZ + 16, -20.7, AC_['mount']
-# profilo laterale (y, z): naso smussato, tetto, finestra bassa per la leva (y 71..77.5), parete pot
-SUP_SIDE = [(28, -11), (28, 16.5), (31, SUP_TOP), (70.5, SUP_TOP), (70.5, WALL_TOP), (77.5, WALL_TOP),
-            (84.5, SUP_TOP), (SUP_END - 2.5, SUP_TOP), (SUP_END, SUP_TOP - 2.5), (SUP_END, SUP_BOT + 2.5),
-            (SUP_END - 2.5, SUP_BOT), (38, SUP_BOT)]
+TAM_R, TAM_GOLA_R = 11.0, 7.0             # raggio tamburo e fondo gola
+DENTE_R, DENTE_W = 15.0, 30.0             # raggio e larghezza angolare del dente
+STOP_PHI = ACC_CORSA / 2 + DENTE_W / 2    # spallette: rette radiali a +-STOP_PHI dal basso
+GOLA_Y = (72.0, 75.5)
+FUNGO = (-9.0, sum(GOLA_Y) / 2)           # (x, y) del fungo di aggancio elastico sul fondo
+NOTT_PHI = -100.0                         # nottolino a riposo (gradi dal basso, + verso +X)
+GUIDA_Z = (14.5, 16.0)                    # guide del coperchio nelle pareti
+VITE_COP = (0.0, SUP_END - 2.0)
+# profilo laterale (y, z): naso smussato, tetto continuo, parete pot smussata
+SUP_SIDE = [(28, -11), (28, 16.5), (31, SUP_TOP), (SUP_END - 2.5, SUP_TOP), (SUP_END, SUP_TOP - 2.5),
+            (SUP_END, SUP_BOT + 2.5), (SUP_END - 2.5, SUP_BOT), (38, SUP_BOT)]
 # profilo frontale (x, z): fianchi a filo del braccio, tetto con spigoli tagliati
 SUP_FRONT = [(16, SUP_BOT), (16, 15.5), (11, SUP_TOP), (-11, SUP_TOP), (-16, 15.5), (-16, SUP_BOT)]
-# pinna per l'aggancio della molla (x, z), spessa y 79..83
-SUP_FIN = [(-15, -18), (-15, 12.5), (-36, 14.5), (-44.5, 12), (-44.5, 6.5), (-36, 4), (-20, -14)]
+
+
+def polar(phi, r):
+    """Punto nel piano XZ attorno all'asse acceleratore; phi in gradi dal basso, positivo verso +X."""
+    t = math.radians(phi)
+    return (AX + r * math.sin(t), AZ - r * math.cos(t))
+
+
+def pie(r, phi0, phi1, n=24):
+    return [(AX, AZ)] + [polar(phi0 + (phi1 - phi0) * k / n, r) for k in range(n + 1)]
+
+
+def radial_bar(phi, r0, r1, w):
+    t = math.radians(phi); ux, uz = math.sin(t), -math.cos(t); px, pz = -uz, ux
+    return [(AX + ux * r + px * s_, AZ + uz * r + pz * s_) for r, s_ in ((r0, -w / 2), (r1, -w / 2), (r1, w / 2), (r0, w / 2))]
 
 
 def wall_windows():
     """Finestre a traliccio passanti sulle pareti alte della gabbia (y 86..103)."""
     reg = [(86, -9), (103, -9), (103, 11), (86, 11)]
-    out = []
-    for keep in (True, False):
-        w = clip(reg, (86, -9), (103, 11), keep, ARM_RIB / 2)
-        out.append(prism(w, 'X', -20, 20))
-    return out
+    return [prism(clip(reg, (86, -9), (103, 11), keep, ARM_RIB / 2), 'X', -20, 20) for keep in (True, False)]
 
 
 sup = put('Acc_Supporto', prism(SUP_SIDE, 'X', -20, 20), 'Acceleratore', C_ACC)
 apply_bool(sup, [prism(SUP_FRONT, 'Y', 20, SUP_END + 5)], 'INTERSECT')
 apply_bool(sup, [box(-(22.2 - TOL) / 2, (22.2 - TOL) / 2, 41, 66, -35.5, SUP_BOT + 0.5),   # tenone nella forcella
-                 prism(SUP_FIN, 'Y', 79, 83)], 'UNION')
+                 box(-13.5, 13.5, 77.2, 82.8, -12.5, AZ),                                  # blocco spallette
+                 cyl('Z', FUNGO, 1.8, -12.5, -6.8, 24), cyl('Z', FUNGO, 2.8, -6.8, -5.6, 24)], 'UNION')  # fungo
+stop_cut = clip(pie(40, -STOP_PHI, STOP_PHI, 32), (-50, -12), (50, -12), True, 0)
 apply_bool(sup, wall_windows() + [
-    box(-13, 13, 70.5, AC_['wall'][0], -12, 40),                                       # gabbia (pareti = finecorsa)
-    prism([(13, WALL_TOP - STOP_CH), (13 + STOP_CH + 2, WALL_TOP + 2), (13, WALL_TOP + 2)], 'Y', 70.5, 77.5),  # smussi di battuta
-    prism([(-13, WALL_TOP - STOP_CH), (-13, WALL_TOP + 2), (-13 - STOP_CH - 2, WALL_TOP + 2)], 'Y', 70.5, 77.5),
+    box(-13, 13, 70.5, AC_['wall'][0], -12, 40),                                       # gabbia
+    prism(stop_cut, 'Y', 77, 83), cyl('Y', (AX, AZ), TAM_R + 0.6, 77, 83, 48),          # spallette radiali
+    box(13, 14, 70.5, SUP_END + 1, *GUIDA_Z), box(-14, -13, 70.5, SUP_END + 1, *GUIDA_Z),   # guide coperchio
+    box(-13, 13, AC_['wall'][0] - 0.1, SUP_END + 1, GUIDA_Z[0], 40),                   # passaggio coperchio
+    cyl('Z', VITE_COP, 1.25, 9, 15, 16),                                               # foro vite M3 (da maschiare)
     cyl('Y', (AX, AZ), 8, 27, 71, 48),
     cyl('Y', (AX, AZ), SEAT / 2, 27.5, 35, 64), cyl('Y', (AX, AZ), SEAT / 2, 63, 70.5, 64),
     cyl('Y', (AX, AZ), (7 + TOL) / 2, AC_['wall'][0] - 1, AC_['mount'] + 1, 32),
     cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -12, 12, 32),
-    cyl('Y', ANCH, (3 + TOL) / 2, 78, 84, 24),
     box(12.5, 20, 39, 61, -13, 9), box(-20, -12.5, 39, 61, -13, 9),                    # tasche laterali (4.5 dal foro)
     box(-7, 7, 87, 102, -30, -11),                                                     # finestra nel fondo gabbia
     prism([(-1.2, SUP_TOP + 0.1), (1.2, SUP_TOP + 0.1), (0, SUP_TOP - 1.2)], 'Y', 34, 67)], 'DIFFERENCE')
 chamfer(sup)
+
+# coperchio a slitta: entra da dietro nelle guide, battuta sulla faccia del blocco cuscinetti
+gz0, gz1 = GUIDA_Z[0] + 0.2, GUIDA_Z[1] - 0.2
+cop_sec = [(-13.8, gz0), (13.8, gz0), (13.8, gz1), (12.8, gz1), (12.8, 18.57), (11, SUP_TOP), (-11, SUP_TOP),
+           (-12.8, 18.57), (-12.8, gz1), (-13.8, gz1)]
+cop = put('Acc_Coperchio', prism(cop_sec, 'Y', 70.7, SUP_END), 'Acceleratore', C_ACC)
+apply_bool(cop, [prism(SUP_SIDE, 'X', -20, 20)], 'INTERSECT')
+apply_bool(cop, [box(-10.5, 10.5, 69, AC_['wall'][0] - 0.5, 10, 17),                  # alleggerimento sotto
+                 cyl('Z', VITE_COP, 1.7, 10, 30, 16), cyl('Z', VITE_COP, 3.1, 17.3, 30, 24),   # vite M3 svasata
+                 prism([(-1.2, SUP_TOP + 0.1), (1.2, SUP_TOP + 0.1), (0, SUP_TOP - 1.2)], 'Y', 73, 101)], 'DIFFERENCE')
+chamfer(cop, 0.6)
 
 put('Acc_Cuscinetto_A', tube('Y', (AX, AZ), 11, 4.05, 28, 35), 'Acceleratore', C_ACQ, True)
 put('Acc_Cuscinetto_B', tube('Y', (AX, AZ), 11, 4.05, 63, 70), 'Acceleratore', C_ACQ, True)
@@ -477,19 +507,23 @@ put('Acc_TestaVite', hexnut('Y', (AX, AZ), 13, 0.5, 6.8, 11.8), 'Acceleratore', 
 put('Acc_Albero', cyl('Y', (AX, AZ), 4, 11.8, 91.8, 32), 'Acceleratore', C_ACQ, True)    # vite M8x80 TE parz. filettata (filetto da y 69.8)
 put('Acc_Distanziale_A', tube('Y', (AX, AZ), 6, 4.25, 25.6, 28), 'Acceleratore', C_ACC)
 put('Acc_Tubo', tube('Y', (AX, AZ), 6, 4.25, 35, 63), 'Acceleratore', C_ACC)
-put('Acc_Distanziale_B', tube('Y', (AX, AZ), 6, 4.25, 70, 72), 'Acceleratore', C_ACC)
-tip = (AX + LEVA_R * 0.87 * math.sin(math.radians(-ACC_CORSA / 2)), AZ + LEVA_R * 0.87 * math.cos(math.radians(ACC_CORSA / 2)))
-printed('Acc_LevaRitorno', 'Acceleratore', C_ACC,
-        cyl('Y', (AX, AZ), 8, 72, 76, 48),
-        union=[rot_about(box(AX - LEVA_W / 2, AX + LEVA_W / 2, 72, 76, AZ, AZ + LEVA_R), 'Y', (AX, 0, AZ), -ACC_CORSA / 2)],
-        cut=[cyl('Y', (AX, AZ), 4.25, 71, 77, 32), cyl('Y', tip, 1.75, 71, 77, 16)])
+# tamburo: spallamento sull'anello interno (70..71), gola, corpo con sede esagonale del dado e dente
+tam = printed('Acc_Tamburo', 'Acceleratore', C_ACC,
+              cyl('Y', (AX, AZ), 6, 70, 71.2, 48),
+              union=[cyl('Y', (AX, AZ), TAM_R, 71, 72, 64), cyl('Y', (AX, AZ), TAM_GOLA_R, 71.5, 76, 48),
+                     cyl('Y', (AX, AZ), TAM_R, GOLA_Y[1], 84, 64),
+                     prism(pie(DENTE_R, ACC_CORSA / 2 - DENTE_W / 2, ACC_CORSA / 2 + DENTE_W / 2), 'Y', 77.5, 82.5),
+                     prism(radial_bar(NOTT_PHI, TAM_GOLA_R - 0.5, 10, 2.4), 'Y', GOLA_Y[0] + 0.3, GOLA_Y[1] - 0.3)],
+              cut=[cyl('Y', (AX, AZ), 4.25, 69, 85, 32), cyl('Y', (AX, AZ), 13.4 / math.sqrt(3), 76, 85, 6)])
+chamfer(tam, 0.5)
 put('Acc_DadoPosteriore', hexnut('Y', (AX, AZ), 13, 4.1, 76, 84), 'Acceleratore', C_ACQ, True)
 b_, c_ = sleeve('Y', (AX, AZ), ACC_G0, 1)
 printed('Acc_Giunto', 'Acceleratore', C_ACC, b_, cut=c_)
 put('Acc_DadoPot', hexnut('Y', (AX, AZ), 10, 3.6, *AC_['nut']), 'Acceleratore', C_ACQ, True)
 put('Acc_Potenziometro', pot_mesh('Y', (AX, AZ), AC_['mount'], -1), 'Acceleratore', C_ACQ, True)
-put('Acc_PernoMolla', cyl('Y', ANCH, 1.5, 72, 83, 16), 'Acceleratore', C_ACQ, True)
-put('Acc_MollaRitorno', rod((tip[0], 74, tip[1]), (ANCH[0], 74, ANCH[1]), 2.5), 'Acceleratore', C_MOLLA, True)
+nx, nz = polar(NOTT_PHI, 9.0)
+put('Acc_Elastico', merge(*[rod((FUNGO[0], FUNGO[1] + d, -8.2), (nx, FUNGO[1] + d, nz), 0.75, 8) for d in (-0.9, 0.9)]),
+    'Acceleratore', C_MOLLA, True)
 
 # ------------------------------------------------------------------ 5. rig di prova movimenti
 def empty(name, loc):
@@ -510,11 +544,11 @@ c = acc.constraints.new('LIMIT_ROTATION'); c.use_limit_y = True; c.min_y = 0; c.
 bpy.context.view_layer.update()
 
 ACC_ROT = ['Acc_Manopola', 'Acc_TestaVite', 'Acc_Flangia', 'Acc_Rondella', 'Acc_Albero', 'Acc_Distanziale_A',
-           'Acc_Tubo', 'Acc_Distanziale_B', 'Acc_LevaRitorno', 'Acc_DadoPosteriore', 'Acc_Giunto']
+           'Acc_Tubo', 'Acc_Tamburo', 'Acc_DadoPosteriore', 'Acc_Giunto']
 FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
            'Fre_Distanziale_SX_est', 'Fre_Rondella_DX', 'Fre_Rondella_SX', 'Fre_Dado_DX', 'Fre_Dado_SX', 'Fre_Giunto',
            'Acc_Supporto', 'Acc_Cuscinetto_A', 'Acc_Cuscinetto_B', 'Acc_DadoPot', 'Acc_Potenziometro',
-           'Acc_PernoMolla', 'Acc_MollaRitorno']
+           'Acc_Coperchio', 'Acc_Elastico']
 for n in ACC_ROT:
     parent_keep(D.objects[n], acc)
 for n in FRE_ROT:

@@ -13,8 +13,10 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
 - **Ritorni e finecorsa**
   - Freno: una molla di compressione spinge il braccio contro il `Base_FermoRiposo`. A 30° il braccio va in
     battuta sulla guida della molla (`Base_TorrettaMolla`).
-  - Acceleratore: una molla a trazione riporta la `Acc_LevaRitorno` a riposo. La leva va in battuta sulle pareti
-    della gabbia a 0° e a 90°.
+  - Acceleratore: un **tamburo** (`Acc_Tamburo`) sull'albero, chiuso nella gabbia sotto un coperchio. Il ritorno lo
+    fa un elastico ad anello, agganciato a un nottolino nella gola del tamburo e a un fungo sul fondo della gabbia:
+    girando la manopola l'elastico si avvolge sulla gola. I finecorsa sono un dente da 30° che batte, faccia contro
+    faccia, su due spallette radiali nel fondo della gabbia, a 0° e a 90°.
 - **Nessun potenziometro riceve carichi.** Le forze passano dai cuscinetti alla base e al blocco; i potenziometri
   leggono solo la rotazione.
 
@@ -25,7 +27,7 @@ Per provare i movimenti in Blender si ruotano gli empty **Fre_Rotazione** (asse 
 | Asse | Supporto | Bloccaggio |
 |---|---|---|
 | Perno freno (barra M8) | 2 × 608ZZ nelle spalle `Base_Spalla_DX/SX` | pacco serrato da due dadi autobloccanti: dado, rondella, distanziale, cuscinetto, distanziale, braccio, … Il perno gira insieme al braccio. |
-| Albero acceleratore (vite M8×80) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: manopola, distanziale, cuscinetto, tubo, cuscinetto, distanziale, leva. Il dado deve stare sul tratto filettato: con la M8×80 (b = 22 mm) il filetto inizia 58 mm sotto la testa, prima della faccia di serraggio. Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
+| Albero acceleratore (vite M8×80) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: manopola, distanziale, cuscinetto, tubo, cuscinetto, tamburo (il suo spallamento fa da distanziale), dado incassato nella sede esagonale del tamburo. Il dado deve stare sul tratto filettato: con la M8×80 (b = 22 mm) il filetto inizia 58 mm sotto la testa, prima della faccia di serraggio. Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
 
 **Manicotti (al posto dei giunti flessibili):** stampati, Ø16 × 16 mm. Da un lato un foro da 8 profondo 8 per
 l'M8, dall'altro un foro da 6 profondo 7 per l'albero del potenziometro, con due grani M3 (fori da 2,5 da
@@ -48,13 +50,21 @@ battuta posteriore sul fermo. Il braccio originale è conservato nella collezion
 - **Forma:** intersezione di profilo laterale (`SUP_SIDE`) e frontale (`SUP_FRONT`). Il naso è smussato e il fondo
   inclinato prosegue il dorso del braccio. Il tetto ha gli spigoli tagliati e una scanalatura a V.
 - **Alleggerimento:** tasche sui fianchi (4,5 mm di parete attorno al foro dell'albero), finestre a traliccio sulle
-  pareti della gabbia, una finestra nel fondo. La pinna per l'aggancio della molla è affusolata.
-- **Peso:** volume 64,8 cm³ contro 75,9 (−15%).
+  pareti della gabbia, una finestra nel fondo.
+- **Peso:** volume 62,1 cm³ contro 75,9 (−18%); il coperchio pesa 3,6 cm³ in più.
 
-La finestra bassa per la leva di ritorno (y 70,5–77,5) resta alla quota di finecorsa. Sugli spigoli interni ci sono
-smussi a 45° da 1,5 mm (`STOP_CH`), paralleli alla leva: la battuta avviene su una faccia e non su uno spigolo.
-Questi smussi sono modellati esplicitamente, perché il modificatore Bevel li riduce quando accanto ci sono
-geometrie minute.
+La gabbia è chiusa dal **coperchio a slitta** `Acc_Coperchio`: entra da dietro in due guide ricavate nelle pareti,
+va in battuta sul blocco dei cuscinetti e si ferma con una vite M3 svasata nella parete del potenziometro.
+
+**Cambio dell'elastico:** si svita la vite, si sfila il coperchio all'indietro, si sgancia l'elastico dal fungo e dal
+nottolino e si mette quello nuovo. Non serve smontare nient'altro. Dalla stessa apertura si raggiungono anche i
+grani del manicotto.
+
+**Robustezza**
+- Il dado posteriore è incassato nella sede esagonale del tamburo, quindi non può svitarsi e il tamburo non può
+  slittare sull'albero.
+- I finecorsa lavorano faccia contro faccia (dente radiale contro spallette radiali), non su uno spigolo.
+- Nessun carico arriva al potenziometro.
 
 ## Componenti da acquistare
 | Q.tà | Componente |
@@ -66,15 +76,15 @@ geometrie minute.
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
 | 1 | Vite M5×40 + dado autobloccante M5 (fissa il blocco acceleratore alla forcella del braccio) |
 | 1 | Molla di compressione: Ø esterno 20 mm, Ø interno ≥ 14 mm, L0 46 mm, **lunghezza a pacco ≤ 14 mm** (a fine corsa è compressa a 15 mm) |
-| 1 | Molla a trazione: Ø 5–6 mm, L0 circa 20 mm tra i ganci, allungamento ≥ 40 mm (oppure un elastico) |
-| 1 | Vite M3×20 + dado (perno di aggancio della molla dell'acceleratore) |
+| 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
+| 1 | Vite M3×8 a testa svasata (coperchio) |
 | 12 | Viti da legno 4×16 |
 | 1 | Multistrato 18 mm, 136×126 mm |
 
 ## Parti da stampare
 `Base_Spalla_DX`, `Base_Spalla_SX`, `Base_SupportoPot_Freno`, `Base_TorrettaMolla`, `Base_FermoRiposo`,
-`Acc_Supporto`, `Acc_LevaRitorno`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
-4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B`, `Acc_Tubo`.
+`Acc_Supporto`, `Acc_Coperchio`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
+4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A`, `Acc_Tubo`.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.
 
 ## Da rivedere più avanti
