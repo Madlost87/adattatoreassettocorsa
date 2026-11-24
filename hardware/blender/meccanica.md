@@ -11,8 +11,10 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
 - **Acceleratore:** la manopola ruota di **90°** in senso orario, visto dall'utente, attorno all'asse avanti/indietro.
   Il potenziometro è anche qui 1:1 tramite manicotto stampato: 90° corrispondono a circa 1.350 punti ADC.
 - **Ritorni e finecorsa**
-  - Freno: una molla di compressione spinge il braccio contro il `Base_FermoRiposo`. A 30° il braccio va in
-    battuta sulla guida della molla (`Base_TorrettaMolla`).
+  - Freno: **due molle di compressione in parallelo**, affiancate a x = ±8 mm, spingono il braccio contro il
+    `Base_FermoRiposo`. Ognuna è centrata da una sede incassata di 1,2 mm sul fronte del braccio e da un perno guida
+    sulla torretta (`Base_TorrettaMolla`). A 30° il braccio va in battuta sui due perni. Le molle stanno dentro la
+    sagoma del braccio (larga ±16 a quella quota) e non interferiscono con gli altri movimenti.
   - Acceleratore: un **tamburo** (`Acc_Tamburo`, Ø25) fra i due cuscinetti, al posto del tubo distanziale, in un
     vano aperto sopra e sui due lati. Il ritorno lo fa un elastico ad anello, agganciato a un nottolino nella gola
     del tamburo e a un fungo sul fondo del vano: girando la manopola l'elastico si avvolge sulla gola (raggio 9).
@@ -75,7 +77,7 @@ nuovo. Non servono attrezzi.
 | 4 | Grani M3×5 (fissano i manicotti) |
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
 | 1 | Vite M5×40 + dado autobloccante M5 (fissa il blocco acceleratore alla forcella del braccio) |
-| 1 | Molla di compressione: Ø esterno 20 mm, Ø interno ≥ 14 mm, L0 46 mm, **lunghezza a pacco ≤ 14 mm** (a fine corsa è compressa a 15 mm) |
+| 2 | Molle di compressione uguali: Ø esterno 12–13 mm, Ø interno ≥ 9,5 mm, L0 46 mm, **lunghezza a pacco ≤ 14 mm** (a fine corsa sono compresse a circa 16 mm) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
 | 12 | Viti da legno 4×16 |
 | 1 | Multistrato 18 mm, 136×126 mm |

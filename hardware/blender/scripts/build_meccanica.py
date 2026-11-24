@@ -28,6 +28,9 @@ FRENO_CORSA = 30.0             # gradi, in avanti
 ACC_CORSA = 90.0               # gradi, orario visto dall'utente
 S_Z = PZ + 40.0                # quota asse molla freno (40 mm sopra il perno)
 MOLLA_L0, MOLLA_PRE = 46.0, 3.0
+MOLLA_X = (-8.0, 8.0)          # due molle in parallelo affiancate sul fronte del braccio
+MOLLA_RO, MOLLA_RI, GUIDA_R = 6.5, 5.0, 4.4   # molla OD13; perni guida sulla torretta
+SEDE_P = 1.2                   # profondità delle sedi molla sul braccio
 M5_Y, M5_Z = 53.1, -25.9       # foro trasversale esistente in cima al braccio
 GIU_L, GIU_R = 16.0, 8.0       # manicotto stampato albero M8 -> potenziometro (al posto del giunto flessibile)
 POT_SH, POT_BUSH = 15.0, 7.0   # potenziometro: albero 15 mm dalla battuta, boccola M7 lunga 7
@@ -344,6 +347,7 @@ hw = [(x, z) for z, x in ARM_HW] + [(-x, z) for z, x in reversed(ARM_HW)]
 apply_bool(arm, [prism(hw, 'Y', 0, 100)], 'INTERSECT')
 apply_bool(arm, arm_windows() + arm_grooves() + [
     box(-11.1, 11.1, 20, 80, -36, -15),                                   # forcella per il tenone (22.2)
+    *[cyl('Y', (mx, S_Z), MOLLA_RO + 0.4, _edge_y(ARM_FRONT, S_Z) - SEDE_P, 90, 48) for mx in MOLLA_X],   # sedi molle
     cyl('X', (PY, PZ), (8 + TOL) / 2, -30, 30, 32),                       # perno M8
     cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -30, 30, 32)], 'DIFFERENCE')    # vite M5
 chamfer(arm)
@@ -354,7 +358,7 @@ ev = arm.evaluated_get(dg); me = ev.to_mesh()
 AV = [arm.matrix_world @ v.co for v in me.vertices]
 tree = BVHTree.FromPolygons(AV, [p.vertices[:] for p in me.polygons])
 ev.to_mesh_clear()
-hit = tree.ray_cast(Vector((0, 0.3, S_Z * MM)), Vector((0, -1, 0)))
+hit = tree.ray_cast(Vector((MOLLA_X[1] * MM, 0.3, S_Z * MM)), Vector((0, -1, 0)))     # fondo della sede
 ARM_FACE_Y = hit[0].y / MM                       # faccia anteriore braccio alla quota molla
 POST_Y = ARM_FACE_Y + MOLLA_L0 - MOLLA_PRE       # faccia della torretta molla
 R = Matrix.Rotation(math.radians(-FRENO_CORSA), 4, 'X')
@@ -363,10 +367,10 @@ piv = Vector((0, PY, PZ)) * MM
 Ri = R.inverted()
 d_ = (Ri.to_3x3() @ Vector((0, -1, 0))).normalized()
 yc = -1e9
-for k in range(16):                                   # bordo e centro della guida molla (r 6.5)
-    for rr in (0.0, 6.5):
+for k, mx in ((k, mx) for k in range(16) for mx in MOLLA_X):    # bordo e centro dei perni guida
+    for rr in (0.0, GUIDA_R):
         t = 2 * math.pi * k / 16
-        o_ = piv + Ri @ (Vector((rr * math.cos(t) * MM, 0.3, (S_Z + rr * math.sin(t)) * MM)) - piv)
+        o_ = piv + Ri @ (Vector(((mx + rr * math.cos(t)) * MM, 0.3, (S_Z + rr * math.sin(t)) * MM)) - piv)
         h = tree.ray_cast(o_, d_)
         if h[0] is not None:
             yc = max(yc, (piv + R @ (h[0] - piv)).y / MM)
@@ -398,11 +402,11 @@ printed('Base_SupportoPot_Freno', 'Base', C_BASE,
              hole_wood(-56.5, PY - 10), hole_wood(-56.5, PY + 10)])
 
 printed('Base_TorrettaMolla', 'Base', C_BASE,
-        box(-14, 14, POST_Y, POST_Y + 12, PT, S_Z + 13),
-        union=[cyl('Y', (0, S_Z), 6.5, POST_Y - BOSS_L, POST_Y + 1, 48),
-               box(-14, 14, POST_Y - 16, POST_Y + 22, PT, PT + 5)],
-        cut=[hole_wood(-8, POST_Y - 9), hole_wood(8, POST_Y - 9),
-             hole_wood(-8, POST_Y + 16), hole_wood(8, POST_Y + 16)])
+        box(-17, 17, POST_Y, POST_Y + 12, PT, S_Z + 11),
+        union=[cyl('Y', (mx, S_Z), GUIDA_R, POST_Y - BOSS_L, POST_Y + 1, 48) for mx in MOLLA_X] +
+              [box(-17, 17, POST_Y - 16, POST_Y + 22, PT, PT + 5)],
+        cut=[hole_wood(-10, POST_Y - 9), hole_wood(10, POST_Y - 9),
+             hole_wood(-10, POST_Y + 16), hole_wood(10, POST_Y + 16)])
 
 back_y = min(tree.ray_cast(Vector((x * MM, -0.3, z * MM)), Vector((0, 1, 0)))[0].y
              for x in (-10, 0, 10) for z in (-150, -140, -130, -126)) / MM
@@ -425,7 +429,8 @@ b_, c_ = sleeve('X', (PY, PZ), FRE_G0, -1)
 printed('Fre_Giunto', 'Freno', C_BASE, b_, cut=c_)
 put('Fre_DadoPot', hexnut('X', (PY, PZ), 10, 3.6, *sorted(FC['nut'])), 'Freno', C_ACQ, True)
 put('Fre_Potenziometro', pot_mesh('X', (PY, PZ), FC['mount'], 1), 'Freno', C_ACQ, True)
-put('Fre_Molla', tube('Y', (0, S_Z), 10, 8.5, ARM_FACE_Y, POST_Y, 32), 'Freno', C_MOLLA, True)
+put('Fre_Molla', merge(*[tube('Y', (mx, S_Z), MOLLA_RO, MOLLA_RI, ARM_FACE_Y, POST_Y, 32) for mx in MOLLA_X]),
+    'Freno', C_MOLLA, True)                                                          # 2 molle in parallelo
 
 # ------------------------------------------------------------------ 4. ACCELERATORE
 # Ritorno e finecorsa nel vano fra i cuscinetti (aperto sopra e sui lati):
