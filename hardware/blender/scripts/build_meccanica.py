@@ -1,0 +1,363 @@
+"""Genera la meccanica funzionante (base, cuscinetti, ritorni, finecorsa) nel file Blender.
+
+Si esegue dentro Blender (anche ripetutamente: ricostruisce gli oggetti che genera):
+    exec(open("hardware/blender/scripts/build_meccanica.py").read())
+Tutte le misure sono in mm, Z in alto, mano dell'utente sul lato -Y.
+
+Oggetti con prefisso:  Base_ = fissi (multistrato + parti stampate della base)
+                       Fre_  = freno (ruota attorno all'asse X del perno)
+                       Acc_  = acceleratore (ruota attorno all'asse Y, montato sul braccio freno)
+Custom property "acquisto" = True sui componenti commerciali.
+Per provare i movimenti ruota gli empty Fre_Rotazione (X, 0..-30°) e Acc_Rotazione (Y, 0..90°).
+"""
+import bpy, bmesh, math
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+
+D = bpy.data
+MM = 0.001
+
+# ------------------------------------------------------------------ parametri (mm)
+PY, PZ = 53.5, -159.6          # asse perno freno (parallelo a X)
+AX, AZ = 0.0, 4.3              # asse acceleratore (parallelo a Y)
+PT = -189.6                    # faccia superiore del multistrato
+PLY = 18.0                     # spessore multistrato
+TOL = 0.5                      # gioco sui fori (diametro)
+SEAT = 22.15                   # sede cuscinetto 608 (forzamento leggero)
+FRENO_CORSA = 30.0             # gradi, in avanti
+ACC_CORSA = 90.0               # gradi, orario visto dall'utente
+S_Z = PZ + 50.0                # quota asse molla freno (50 mm sopra il perno)
+MOLLA_L0, MOLLA_PRE = 60.0, 5.0
+LEVA_R, LEVA_W = 30.0, 6.0     # leva di ritorno acceleratore: lunghezza, larghezza
+M5_Y, M5_Z = 53.1, -25.9       # foro trasversale esistente in cima al braccio
+
+C_LEGNO = (0.76, 0.62, 0.45, 1)
+C_BASE = (0.90, 0.55, 0.20, 1)
+C_ACC = (0.25, 0.55, 0.90, 1)
+C_ACQ = (0.55, 0.57, 0.60, 1)
+C_MOLLA = (0.85, 0.80, 0.20, 1)
+
+
+# ------------------------------------------------------------------ helper geometria
+def _ring(axis, c, r, a, seg, phase=0.0):
+    pts = []
+    for i in range(seg):
+        t = phase + 2 * math.pi * i / seg
+        u, v = r * math.cos(t), r * math.sin(t)
+        p = {'X': (a, c[0] + u, c[1] + v), 'Y': (c[0] + u, a, c[1] + v), 'Z': (c[0] + u, c[1] + v, a)}[axis]
+        pts.append(Vector(p) * MM)
+    return pts
+
+
+def cyl(axis, c, r, a0, a1, seg=48):
+    bm = bmesh.new()
+    r0 = [bm.verts.new(p) for p in _ring(axis, c, r, a0, seg)]
+    r1 = [bm.verts.new(p) for p in _ring(axis, c, r, a1, seg)]
+    bm.faces.new(r0); bm.faces.new(r1)
+    for i in range(seg):
+        j = (i + 1) % seg
+        bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def tube(axis, c, ro, ri, a0, a1, seg=48):
+    bm = bmesh.new()
+    o0 = [bm.verts.new(p) for p in _ring(axis, c, ro, a0, seg)]
+    o1 = [bm.verts.new(p) for p in _ring(axis, c, ro, a1, seg)]
+    i0 = [bm.verts.new(p) for p in _ring(axis, c, ri, a0, seg)]
+    i1 = [bm.verts.new(p) for p in _ring(axis, c, ri, a1, seg)]
+    for i in range(seg):
+        j = (i + 1) % seg
+        bm.faces.new((o0[i], o0[j], o1[j], o1[i]))
+        bm.faces.new((i0[j], i0[i], i1[i], i1[j]))
+        bm.faces.new((o0[j], o0[i], i0[i], i0[j]))
+        bm.faces.new((o1[i], o1[j], i1[j], i1[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def hexnut(axis, c, af, ri, a0, a1):
+    return tube(axis, c, af / math.sqrt(3), ri, a0, a1, seg=6)
+
+
+def box(x0, x1, y0, y1, z0, z1):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co = Vector(((x0 + x1) / 2 + v.co.x * (x1 - x0), (y0 + y1) / 2 + v.co.y * (y1 - y0),
+                       (z0 + z1) / 2 + v.co.z * (z1 - z0))) * MM
+    return bm
+
+
+def rod(p0, p1, r, seg=16):
+    p0, p1 = Vector(p0) * MM, Vector(p1) * MM
+    d = p1 - p0
+    bm = cyl('Z', (0, 0), r, 0, d.length / MM, seg)
+    m = Matrix.Translation(p0) @ Vector((0, 0, 1)).rotation_difference(d.normalized()).to_matrix().to_4x4()
+    bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
+    return bm
+
+
+def rot_about(bm, axis, center_mm, deg):
+    c = Vector(center_mm) * MM
+    m = Matrix.Translation(c) @ Matrix.Rotation(math.radians(deg), 4, axis) @ Matrix.Translation(-c)
+    bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
+    return bm
+
+
+def merge(*bms):
+    out = bmesh.new()
+    for b in bms:
+        me = D.meshes.new('_tmp'); b.to_mesh(me); out.from_mesh(me); D.meshes.remove(me); b.free()
+    return out
+
+
+def coll(name):
+    c = D.collections.get(name) or D.collections.new(name)
+    if c.name not in bpy.context.scene.collection.children:
+        bpy.context.scene.collection.children.link(c)
+    return c
+
+
+def put(name, bm, coll_name, color, buy=False):
+    me = D.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = D.objects.get(name)
+    if o is None:
+        o = D.objects.new(name, me)
+    else:
+        old = o.data
+        o.data = me
+        o.modifiers.clear(); o.constraints.clear()
+        o.parent = None; o.matrix_world = Matrix.Identity(4)
+        if old and old.users == 0:
+            D.meshes.remove(old)
+    me.name = name
+    for cc in list(o.users_collection):
+        cc.objects.unlink(o)
+    coll(coll_name).objects.link(o)
+    o.color = color
+    o['acquisto'] = buy
+    return o
+
+
+def apply_bool(o, bms, op):
+    tmp = []
+    for bm in bms:
+        me = D.meshes.new('_bool'); bm.to_mesh(me); bm.free()
+        t = D.objects.new('_bool', me); bpy.context.scene.collection.objects.link(t); tmp.append(t)
+        m = o.modifiers.new('b', 'BOOLEAN'); m.operation = op; m.object = t; m.solver = 'EXACT'
+    dg = bpy.context.evaluated_depsgraph_get()
+    new = D.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    o.modifiers.clear()
+    old = o.data; o.data = new; new.name = o.name
+    D.meshes.remove(old)
+    for t in tmp:
+        me = t.data; D.objects.remove(t); D.meshes.remove(me)
+
+
+def printed(name, coll_name, color, body, union=(), cut=()):
+    o = put(name, body, coll_name, color)
+    if union:
+        apply_bool(o, list(union), 'UNION')
+    if cut:
+        apply_bool(o, list(cut), 'DIFFERENCE')
+    return o
+
+
+def remove(name):
+    o = D.objects.get(name)
+    if o:
+        me = o.data
+        D.objects.remove(o)
+        if me and me.users == 0:
+            D.meshes.remove(me)
+
+
+def unparent_keep(o):
+    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+
+
+def parent_keep(ch, par):
+    mw = ch.matrix_world.copy()
+    ch.parent = par
+    ch.matrix_parent_inverse = par.matrix_world.inverted()
+    ch.matrix_world = mw
+
+
+# ------------------------------------------------------------------ 0. reset rig e vecchi pezzi
+for en in ('Fre_Rotazione', 'Acc_Rotazione'):
+    e = D.objects.get(en)
+    if e:
+        e.rotation_euler = (0, 0, 0)
+bpy.context.view_layer.update()
+for en in ('Acc_Rotazione', 'Fre_Rotazione'):
+    e = D.objects.get(en)
+    if e:
+        for ch in list(e.children):
+            unparent_keep(ch)
+bpy.context.view_layer.update()
+
+for n in ('Acc_Blocco', 'CUT_Acc_Blocco_Scasso', 'Acc_Tenone', 'CUT_Acc_SedeDado', 'Acc_DadoGiunto',
+          'CUT_Acc_ForoPot', 'CUT_Fre_ForoPot'):
+    remove(n)
+if D.objects.get('Acc_DadoAnteriore') and not D.objects.get('Acc_TestaVite'):
+    D.objects['Acc_DadoAnteriore'].name = 'Acc_TestaVite'
+
+# ------------------------------------------------------------------ 1. misure dal braccio freno esistente
+arm = D.objects['Fre_Braccio']
+dg = bpy.context.evaluated_depsgraph_get()
+ev = arm.evaluated_get(dg); me = ev.to_mesh()
+AV = [arm.matrix_world @ v.co for v in me.vertices]
+tree = BVHTree.FromPolygons(AV, [p.vertices[:] for p in me.polygons])
+ev.to_mesh_clear()
+hit = tree.ray_cast(Vector((0, 0.3, S_Z * MM)), Vector((0, -1, 0)))
+ARM_FACE_Y = hit[0].y / MM                       # faccia anteriore braccio alla quota molla
+POST_Y = ARM_FACE_Y + MOLLA_L0 - MOLLA_PRE       # faccia della torretta molla
+R = Matrix.Rotation(math.radians(-FRENO_CORSA), 4, 'X')
+piv = Vector((0, PY, PZ)) * MM
+# asse molla riportato nel riferimento del braccio a riposo -> dove lo tocca il braccio ruotato di FRENO_CORSA
+Ri = R.inverted()
+d_ = (Ri.to_3x3() @ Vector((0, -1, 0))).normalized()
+yc = -1e9
+for k in range(16):                                   # bordo e centro della guida molla (r 6.5)
+    for rr in (0.0, 6.5):
+        t = 2 * math.pi * k / 16
+        o_ = piv + Ri @ (Vector((rr * math.cos(t) * MM, 0.3, (S_Z + rr * math.sin(t)) * MM)) - piv)
+        h = tree.ray_cast(o_, d_)
+        if h[0] is not None:
+            yc = max(yc, (piv + R @ (h[0] - piv)).y / MM)
+BOSS_L = POST_Y - yc                             # il perno guida molla fa da finecorsa a FRENO_CORSA
+print(f"faccia braccio y={ARM_FACE_Y:.1f}  torretta y={POST_Y:.1f}  finecorsa: guida molla lunga {BOSS_L:.1f} mm "
+      f"(molla compressa a {BOSS_L:.1f} mm su {MOLLA_L0})")
+
+# ------------------------------------------------------------------ 2. BASE (fissa)
+put('Base_Multistrato', box(-110, 70, -10, 170, PT - PLY, PT), 'Base', C_LEGNO)
+hole_wood = lambda x, y: cyl('Z', (x, y), 2.25, PT - 1, PT + 7, 24)      # viti legno 4 mm
+
+for s, nm in ((1, 'DX'), (-1, 'SX')):
+    xs = sorted((23 * s, 32 * s))
+    xf = sorted((23 * s, 52 * s))
+    seat = sorted((25 * s, 32.5 * s)) if s > 0 else sorted((-32.5, -25))
+    lip = sorted((22.5 * s, 25.5 * s))
+    printed(f'Base_Spalla_{nm}', 'Base', C_BASE,
+            box(xs[0], xs[1], PY - 16, PY + 16, PT, PZ),
+            union=[cyl('X', (PY, PZ), 16, xs[0], xs[1], 64), box(xf[0], xf[1], PY - 16, PY + 16, PT, PT + 5)],
+            cut=[cyl('X', (PY, PZ), SEAT / 2, seat[0], seat[1], 64),
+                 cyl('X', (PY, PZ), 8, lip[0], lip[1], 48),
+                 hole_wood(43 * s, PY - 10), hole_wood(43 * s, PY + 10)])
+
+printed('Base_SupportoPot_Freno', 'Base', C_BASE,
+        box(-84, -80, PY - 16, PY + 16, PT, PZ),
+        union=[cyl('X', (PY, PZ), 16, -84, -80, 64), box(-80, -58, PY - 16, PY + 16, PT, PT + 5)],
+        cut=[cyl('X', (PY, PZ), (7 + TOL) / 2, -85, -79, 32),          # boccola M7 del potenziometro
+             hole_wood(-69, PY - 10), hole_wood(-69, PY + 10)])
+
+printed('Base_TorrettaMolla', 'Base', C_BASE,
+        box(-15, 15, POST_Y, POST_Y + 15, PT, S_Z + 15),
+        union=[cyl('Y', (0, S_Z), 6.5, POST_Y - BOSS_L, POST_Y + 1, 48),
+               box(-15, 15, POST_Y - 20, POST_Y + 35, PT, PT + 5)],
+        cut=[hole_wood(-8, POST_Y - 12), hole_wood(8, POST_Y - 12),
+             hole_wood(-8, POST_Y + 27), hole_wood(8, POST_Y + 27)])
+
+back_y = min(tree.ray_cast(Vector((x * MM, -0.3, z * MM)), Vector((0, 1, 0)))[0].y
+             for x in (-10, 0, 10) for z in (-150, -140, -130, -126)) / MM
+printed('Base_FermoRiposo', 'Base', C_BASE,
+        box(-12, 12, 15, back_y - 0.1, PT, -125),
+        union=[box(-12, 12, -5, 15, PT, PT + 5)],
+        cut=[hole_wood(-6, 3), hole_wood(6, 3)])
+
+# ------------------------------------------------------------------ 3. FRENO
+put('Fre_Perno', cyl('X', (PY, PZ), 4, -61, 45, 32), 'Freno', C_ACQ, True)          # barra M8
+for s, nm in ((1, 'DX'), (-1, 'SX')):
+    def X(a, b):
+        return sorted((a * s, b * s))
+    put(f'Fre_Cuscinetto_{nm}', tube('X', (PY, PZ), 11, 4.05, *X(25, 32)), 'Freno', C_ACQ, True)
+    put(f'Fre_Distanziale_{nm}_int', tube('X', (PY, PZ), 6, 4.25, *X(20, 25)), 'Freno', C_BASE)
+    put(f'Fre_Distanziale_{nm}_est', tube('X', (PY, PZ), 6, 4.25, *X(32, 34)), 'Freno', C_BASE)
+    put(f'Fre_Rondella_{nm}', tube('X', (PY, PZ), 8, 4.2, *X(34, 35.6)), 'Freno', C_ACQ, True)
+    put(f'Fre_Dado_{nm}', hexnut('X', (PY, PZ), 13, 4.1, *X(35.6, 43.6)), 'Freno', C_ACQ, True)
+put('Fre_Giunto', merge(tube('X', (PY, PZ), 9.5, 4.05, -63.5, -51), tube('X', (PY, PZ), 9.5, 3.05, -76, -63.5)),
+    'Freno', C_ACQ, True)                                                            # giunto flessibile 8x6 D19 L25
+put('Fre_DadoPot', hexnut('X', (PY, PZ), 10, 3.6, -80, -77), 'Freno', C_ACQ, True)
+pot = D.objects['Fre_Potenziometro']
+pot.location = (-89 * MM, PY * MM, PZ * MM)                                          # corpo -94..-84, albero -84..-64
+pot['acquisto'] = True; pot.color = C_ACQ
+put('Fre_Molla', tube('Y', (0, S_Z), 10, 8.5, ARM_FACE_Y, POST_Y, 32), 'Freno', C_MOLLA, True)
+
+# fori nel braccio: perno (gia' presente) + vite M5 a +0.5
+cut_m5 = put('CUT_Fre_ForoM5', cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -25, 25, 32), 'CUT', C_ACQ)
+cut_m5.display_type = 'BOUNDS'; cut_m5.hide_render = True
+if not any(m.type == 'BOOLEAN' and m.object == cut_m5 for m in arm.modifiers):
+    m = arm.modifiers.new('ForoM5', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = cut_m5; m.solver = 'EXACT'
+
+# ------------------------------------------------------------------ 4. ACCELERATORE
+WALL_TOP = AZ + (13 * math.cos(math.radians(ACC_CORSA / 2)) - LEVA_W / 2) / math.sin(math.radians(ACC_CORSA / 2))
+ANCH = (-40.0, AZ + 5.0)
+printed('Acc_Supporto', 'Acceleratore', C_ACC,
+        box(-16, 16, 28, 70, -20.7, AZ + 16),
+        union=[box(-(22.2 - TOL) / 2, (22.2 - TOL) / 2, 41, 66, -35.5, -20.7),      # tenone nella forcella
+               box(-16, 16, 70, 123, -20.7, -12),                                     # fondo gabbia
+               box(13, 16, 70, 123, -20.7, WALL_TOP), box(-16, -13, 70, 123, -20.7, WALL_TOP),  # pareti = finecorsa
+               box(-16, 16, 119, 123, -20.7, AZ + 16),                                # parete potenziometro
+               box(-46, -16, 78, 82, -20.7, AZ + 10)],                                # ala aggancio molla
+        cut=[cyl('Y', (AX, AZ), 8, 27, 71, 48),
+             cyl('Y', (AX, AZ), SEAT / 2, 27.5, 35, 64), cyl('Y', (AX, AZ), SEAT / 2, 63, 70.5, 64),
+             cyl('Y', (AX, AZ), (7 + TOL) / 2, 118, 124, 32),
+             cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -12, 12, 32),
+             cyl('Y', ANCH, (3 + TOL) / 2, 77, 83, 24)])
+
+put('Acc_Cuscinetto_A', tube('Y', (AX, AZ), 11, 4.05, 28, 35), 'Acceleratore', C_ACQ, True)
+put('Acc_Cuscinetto_B', tube('Y', (AX, AZ), 11, 4.05, 63, 70), 'Acceleratore', C_ACQ, True)
+put('Acc_TestaVite', hexnut('Y', (AX, AZ), 13, 0.5, 6.8, 11.8), 'Acceleratore', C_ACQ, True)
+put('Acc_Albero', cyl('Y', (AX, AZ), 4, 11.8, 101.8, 32), 'Acceleratore', C_ACQ, True)   # vite M8x90 TE parz. filettata
+put('Acc_Distanziale_A', tube('Y', (AX, AZ), 6, 4.25, 25.6, 28), 'Acceleratore', C_ACC)
+put('Acc_Tubo', tube('Y', (AX, AZ), 6, 4.25, 35, 63), 'Acceleratore', C_ACC)
+put('Acc_Distanziale_B', tube('Y', (AX, AZ), 6, 4.25, 70, 72), 'Acceleratore', C_ACC)
+tip = (AX + LEVA_R * 0.87 * math.sin(math.radians(-ACC_CORSA / 2)), AZ + LEVA_R * 0.87 * math.cos(math.radians(ACC_CORSA / 2)))
+printed('Acc_LevaRitorno', 'Acceleratore', C_ACC,
+        cyl('Y', (AX, AZ), 8, 72, 76, 48),
+        union=[rot_about(box(AX - LEVA_W / 2, AX + LEVA_W / 2, 72, 76, AZ, AZ + LEVA_R), 'Y', (AX, 0, AZ), -ACC_CORSA / 2)],
+        cut=[cyl('Y', (AX, AZ), 4.25, 71, 77, 32), cyl('Y', tip, 1.75, 71, 77, 16)])
+put('Acc_DadoPosteriore', hexnut('Y', (AX, AZ), 13, 4.1, 76, 84), 'Acceleratore', C_ACQ, True)
+put('Acc_Giunto', merge(tube('Y', (AX, AZ), 9.5, 4.05, 89, 101.5), tube('Y', (AX, AZ), 9.5, 3.05, 101.5, 114)),
+    'Acceleratore', C_ACQ, True)
+put('Acc_DadoPot', hexnut('Y', (AX, AZ), 10, 3.6, 116, 119), 'Acceleratore', C_ACQ, True)
+D.objects['Acc_Potenziometro'].location = (AX * MM, 128 * MM, AZ * MM)                 # corpo 123..133, albero 103..123
+D.objects['Acc_Potenziometro']['acquisto'] = True; D.objects['Acc_Potenziometro'].color = C_ACQ
+put('Acc_PernoMolla', cyl('Y', ANCH, 1.5, 72, 82, 16), 'Acceleratore', C_ACQ, True)
+put('Acc_MollaRitorno', rod((tip[0], 74, tip[1]), (ANCH[0], 74, ANCH[1]), 2.5), 'Acceleratore', C_MOLLA, True)
+
+# ------------------------------------------------------------------ 5. rig di prova movimenti
+def empty(name, loc):
+    e = D.objects.get(name) or D.objects.new(name, None)
+    for cc in list(e.users_collection):
+        cc.objects.unlink(e)
+    coll('Base').objects.link(e)
+    e.empty_display_type = 'ARROWS'; e.empty_display_size = 0.03
+    e.parent = None; e.location = Vector(loc) * MM; e.rotation_euler = (0, 0, 0)
+    e.constraints.clear()
+    return e
+
+fre = empty('Fre_Rotazione', (0, PY, PZ))
+acc = empty('Acc_Rotazione', (AX, 0, AZ))
+fre.lock_rotation = (False, True, True); acc.lock_rotation = (True, False, True)
+c = fre.constraints.new('LIMIT_ROTATION'); c.use_limit_x = True; c.min_x = math.radians(-FRENO_CORSA); c.max_x = 0; c.owner_space = 'LOCAL'
+c = acc.constraints.new('LIMIT_ROTATION'); c.use_limit_y = True; c.min_y = 0; c.max_y = math.radians(ACC_CORSA); c.owner_space = 'LOCAL'
+bpy.context.view_layer.update()
+
+ACC_ROT = ['Acc_Manopola', 'Acc_TestaVite', 'Acc_Flangia', 'Acc_Rondella', 'Acc_Albero', 'Acc_Distanziale_A',
+           'Acc_Tubo', 'Acc_Distanziale_B', 'Acc_LevaRitorno', 'Acc_DadoPosteriore', 'Acc_Giunto']
+FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
+           'Fre_Distanziale_SX_est', 'Fre_Rondella_DX', 'Fre_Rondella_SX', 'Fre_Dado_DX', 'Fre_Dado_SX', 'Fre_Giunto',
+           'Acc_Supporto', 'Acc_Cuscinetto_A', 'Acc_Cuscinetto_B', 'Acc_DadoPot', 'Acc_Potenziometro',
+           'Acc_PernoMolla', 'Acc_MollaRitorno']
+for n in ACC_ROT:
+    parent_keep(D.objects[n], acc)
+for n in FRE_ROT:
+    parent_keep(D.objects[n], fre)
+parent_keep(acc, fre)
+for n in ('CUT_Fre_ForoPerno', 'CUT_Fre_ForoM5'):
+    parent_keep(D.objects[n], arm)
+bpy.context.view_layer.update()
+print("meccanica generata")
