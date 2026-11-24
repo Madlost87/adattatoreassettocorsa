@@ -43,6 +43,19 @@ sul dorso e sul fronte e smussi da 1 mm su tutti gli spigoli. Volume 96,6 cm³ c
 Restano fissi: mozzo e foro del perno, forcella da 22,2 per il tenone con foro M5, piano verticale della molla e
 battuta posteriore sul fermo. Il braccio originale è conservato nella collezione nascosta `Archivio`.
 
+## Supporto dell'acceleratore
+`Acc_Supporto` segue lo stesso linguaggio del braccio:
+- **Forma:** intersezione di profilo laterale (`SUP_SIDE`) e frontale (`SUP_FRONT`). Il naso è smussato e il fondo
+  inclinato prosegue il dorso del braccio. Il tetto ha gli spigoli tagliati e una scanalatura a V.
+- **Alleggerimento:** tasche sui fianchi (4,5 mm di parete attorno al foro dell'albero), finestre a traliccio sulle
+  pareti della gabbia, una finestra nel fondo. La pinna per l'aggancio della molla è affusolata.
+- **Peso:** volume 64,8 cm³ contro 75,9 (−15%).
+
+La finestra bassa per la leva di ritorno (y 70,5–77,5) resta alla quota di finecorsa. Sugli spigoli interni ci sono
+smussi a 45° da 1,5 mm (`STOP_CH`), paralleli alla leva: la battuta avviene su una faccia e non su uno spigolo.
+Questi smussi sono modellati esplicitamente, perché il modificatore Bevel li riduce quando accanto ci sono
+geometrie minute.
+
 ## Componenti da acquistare
 | Q.tà | Componente |
 |---|---|

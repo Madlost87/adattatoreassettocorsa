@@ -291,6 +291,15 @@ def clip(poly, a, b, keep_left, off):
     return out
 
 
+def chamfer(o, w=None):
+    """Smusso hard surface (1 segmento) su tutti gli spigoli vivi, applicato."""
+    bv = o.modifiers.new('Smusso', 'BEVEL'); bv.width = (w or ARM_CHAMFER) * MM; bv.segments = 1
+    bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(30)
+    dg = bpy.context.evaluated_depsgraph_get()
+    new = D.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg)
+    o.modifiers.clear(); old_me = o.data; o.data = new; new.name = o.name; D.meshes.remove(old_me)
+
+
 def arm_grooves():
     out = []
     for pts, z0, z1, sd in ARM_GROOVE:
@@ -337,11 +346,7 @@ apply_bool(arm, arm_windows() + arm_grooves() + [
     box(-11.1, 11.1, 20, 80, -36, -15),                                   # forcella per il tenone (22.2)
     cyl('X', (PY, PZ), (8 + TOL) / 2, -30, 30, 32),                       # perno M8
     cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -30, 30, 32)], 'DIFFERENCE')    # vite M5
-bv = arm.modifiers.new('Smusso', 'BEVEL'); bv.width = ARM_CHAMFER * MM; bv.segments = 1
-bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(30); bv.harden_normals = False
-dg = bpy.context.evaluated_depsgraph_get()
-new = D.meshes.new_from_object(arm.evaluated_get(dg), depsgraph=dg)
-arm.modifiers.clear(); old_me = arm.data; arm.data = new; new.name = 'Fre_Braccio'; D.meshes.remove(old_me)
+chamfer(arm)
 
 # ------------------------------------------------------------------ 1. misure dal braccio freno
 dg = bpy.context.evaluated_depsgraph_get()
@@ -423,20 +428,48 @@ put('Fre_Potenziometro', pot_mesh('X', (PY, PZ), FC['mount'], 1), 'Freno', C_ACQ
 put('Fre_Molla', tube('Y', (0, S_Z), 10, 8.5, ARM_FACE_Y, POST_Y, 32), 'Freno', C_MOLLA, True)
 
 # ------------------------------------------------------------------ 4. ACCELERATORE
-WALL_TOP = AZ + (13 * math.cos(math.radians(ACC_CORSA / 2)) - LEVA_W / 2) / math.sin(math.radians(ACC_CORSA / 2))
+# la leva batte su uno smusso a 45° (parallelo alla leva) dello spigolo interno delle pareti: parete alzata di STOP_CH
+STOP_CH = 1.5
+WALL_TOP = AZ + (13 * math.cos(math.radians(ACC_CORSA / 2)) - LEVA_W / 2) / math.sin(math.radians(ACC_CORSA / 2)) + STOP_CH
 ANCH = (-40.0, AZ + 5.0)
-printed('Acc_Supporto', 'Acceleratore', C_ACC,
-        box(-16, 16, 28, 70, -20.7, AZ + 16),
-        union=[box(-(22.2 - TOL) / 2, (22.2 - TOL) / 2, 41, 66, -35.5, -20.7),      # tenone nella forcella
-               box(-16, 16, 70, AC_['mount'], -20.7, -12),                                     # fondo gabbia
-               box(13, 16, 70, AC_['mount'], -20.7, WALL_TOP), box(-16, -13, 70, AC_['mount'], -20.7, WALL_TOP),  # pareti = finecorsa
-               box(-16, 16, *AC_['wall'], -20.7, AZ + 16),                                # parete potenziometro
-               box(-46, -16, 78, 82, -20.7, AZ + 10)],                                # ala aggancio molla
-        cut=[cyl('Y', (AX, AZ), 8, 27, 71, 48),
-             cyl('Y', (AX, AZ), SEAT / 2, 27.5, 35, 64), cyl('Y', (AX, AZ), SEAT / 2, 63, 70.5, 64),
-             cyl('Y', (AX, AZ), (7 + TOL) / 2, AC_['wall'][0] - 1, AC_['mount'] + 1, 32),
-             cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -12, 12, 32),
-             cyl('Y', ANCH, (3 + TOL) / 2, 77, 83, 24)])
+SUP_TOP, SUP_BOT, SUP_END = AZ + 16, -20.7, AC_['mount']
+# profilo laterale (y, z): naso smussato, tetto, finestra bassa per la leva (y 71..77.5), parete pot
+SUP_SIDE = [(28, -11), (28, 16.5), (31, SUP_TOP), (70.5, SUP_TOP), (70.5, WALL_TOP), (77.5, WALL_TOP),
+            (84.5, SUP_TOP), (SUP_END - 2.5, SUP_TOP), (SUP_END, SUP_TOP - 2.5), (SUP_END, SUP_BOT + 2.5),
+            (SUP_END - 2.5, SUP_BOT), (38, SUP_BOT)]
+# profilo frontale (x, z): fianchi a filo del braccio, tetto con spigoli tagliati
+SUP_FRONT = [(16, SUP_BOT), (16, 15.5), (11, SUP_TOP), (-11, SUP_TOP), (-16, 15.5), (-16, SUP_BOT)]
+# pinna per l'aggancio della molla (x, z), spessa y 79..83
+SUP_FIN = [(-15, -18), (-15, 12.5), (-36, 14.5), (-44.5, 12), (-44.5, 6.5), (-36, 4), (-20, -14)]
+
+
+def wall_windows():
+    """Finestre a traliccio passanti sulle pareti alte della gabbia (y 86..103)."""
+    reg = [(86, -9), (103, -9), (103, 11), (86, 11)]
+    out = []
+    for keep in (True, False):
+        w = clip(reg, (86, -9), (103, 11), keep, ARM_RIB / 2)
+        out.append(prism(w, 'X', -20, 20))
+    return out
+
+
+sup = put('Acc_Supporto', prism(SUP_SIDE, 'X', -20, 20), 'Acceleratore', C_ACC)
+apply_bool(sup, [prism(SUP_FRONT, 'Y', 20, SUP_END + 5)], 'INTERSECT')
+apply_bool(sup, [box(-(22.2 - TOL) / 2, (22.2 - TOL) / 2, 41, 66, -35.5, SUP_BOT + 0.5),   # tenone nella forcella
+                 prism(SUP_FIN, 'Y', 79, 83)], 'UNION')
+apply_bool(sup, wall_windows() + [
+    box(-13, 13, 70.5, AC_['wall'][0], -12, 40),                                       # gabbia (pareti = finecorsa)
+    prism([(13, WALL_TOP - STOP_CH), (13 + STOP_CH + 2, WALL_TOP + 2), (13, WALL_TOP + 2)], 'Y', 70.5, 77.5),  # smussi di battuta
+    prism([(-13, WALL_TOP - STOP_CH), (-13, WALL_TOP + 2), (-13 - STOP_CH - 2, WALL_TOP + 2)], 'Y', 70.5, 77.5),
+    cyl('Y', (AX, AZ), 8, 27, 71, 48),
+    cyl('Y', (AX, AZ), SEAT / 2, 27.5, 35, 64), cyl('Y', (AX, AZ), SEAT / 2, 63, 70.5, 64),
+    cyl('Y', (AX, AZ), (7 + TOL) / 2, AC_['wall'][0] - 1, AC_['mount'] + 1, 32),
+    cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -12, 12, 32),
+    cyl('Y', ANCH, (3 + TOL) / 2, 78, 84, 24),
+    box(12.5, 20, 39, 61, -13, 9), box(-20, -12.5, 39, 61, -13, 9),                    # tasche laterali (4.5 dal foro)
+    box(-7, 7, 87, 102, -30, -11),                                                     # finestra nel fondo gabbia
+    prism([(-1.2, SUP_TOP + 0.1), (1.2, SUP_TOP + 0.1), (0, SUP_TOP - 1.2)], 'Y', 34, 67)], 'DIFFERENCE')
+chamfer(sup)
 
 put('Acc_Cuscinetto_A', tube('Y', (AX, AZ), 11, 4.05, 28, 35), 'Acceleratore', C_ACQ, True)
 put('Acc_Cuscinetto_B', tube('Y', (AX, AZ), 11, 4.05, 63, 70), 'Acceleratore', C_ACQ, True)
@@ -455,7 +488,7 @@ b_, c_ = sleeve('Y', (AX, AZ), ACC_G0, 1)
 printed('Acc_Giunto', 'Acceleratore', C_ACC, b_, cut=c_)
 put('Acc_DadoPot', hexnut('Y', (AX, AZ), 10, 3.6, *AC_['nut']), 'Acceleratore', C_ACQ, True)
 put('Acc_Potenziometro', pot_mesh('Y', (AX, AZ), AC_['mount'], -1), 'Acceleratore', C_ACQ, True)
-put('Acc_PernoMolla', cyl('Y', ANCH, 1.5, 72, 82, 16), 'Acceleratore', C_ACQ, True)
+put('Acc_PernoMolla', cyl('Y', ANCH, 1.5, 72, 83, 16), 'Acceleratore', C_ACQ, True)
 put('Acc_MollaRitorno', rod((tip[0], 74, tip[1]), (ANCH[0], 74, ANCH[1]), 2.5), 'Acceleratore', C_MOLLA, True)
 
 # ------------------------------------------------------------------ 5. rig di prova movimenti
