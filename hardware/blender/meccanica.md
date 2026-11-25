@@ -32,6 +32,8 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
     Calcolo: coppia delle due molle sul perno (gancio a 30,7 mm, braccio di leva reale a ogni angolo) divisa per la
     distanza perno-manopola (110,4 mm). La vite passa 8,5 mm sopra il perno delle molle, quindi non lo incrocia;
     la verifica controlla carrello, vite e tunnel in tutte e tre le posizioni.
+    `check_meccanica.py` controlla anche che nessuna parte stampata sia vuota o aperta (booleani falliti) e che le
+    parti fisse non si compenetrino fra loro.
   - **Culla del freno** (`Base_Culla`): un solo pezzo stampato che riunisce le due spalle dei cuscinetti, un ponte
     sotto il mozzo e due labbri raccordati, uno dietro (riposo) e uno davanti (finecorsa), nascosti sotto il braccio.
     Le facce dei labbri sono il braccio stesso sottratto lungo la corsa: gioco ~0,8 mm ovunque, tranne due **pad in
@@ -125,7 +127,7 @@ nuovo. Non servono attrezzi.
 | 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 13 mm, L0 gancio-gancio 48 mm, **rigidità 5 N/mm**, **carico massimo ≥ 125 N**, **allungamento ammesso ≥ 25 mm** (con il tendimolla al massimo arrivano a +24,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
 | 12 | Viti da legno 4×16 |
-| 1 | Multistrato 18 mm, 134×146 mm |
+| 1 | Multistrato 18 mm, 134×147 mm |
 
 ## Parti da stampare
 `Base_Culla`, `Base_SupportoPot_Freno`, `Base_AncoraMolle`, `Base_Carrello`, `Base_Pomello`, `Base_PadRiposo` e `Base_PadFinecorsa` (in TPU),

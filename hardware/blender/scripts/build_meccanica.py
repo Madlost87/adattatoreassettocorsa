@@ -523,37 +523,25 @@ lbox = lambda u0, u1, w0, w1, x0, x1: prism([L2W(u0, w0), L2W(u1, w0), L2W(u1, w
 lrod = lambda u0, u1, w, r, seg=32: rod((0, *L2W(u0, w)), (0, *L2W(u1, w)), r, seg)
 CAR_U = (-8.0, 11.5)                                     # carrello rispetto al perno
 WALL_U = REG_MAX + CAR_U[1] + 0.5                        # faccia interna della parete posteriore
-HEAD_U = WALL_U + 5.1                                    # sotto la testa (rondella da 1 mm)
+HEAD_U = WALL_U + 6.2                                    # sotto la testa: parete 5, gioco 0.2, rondella 1
 ay, az = L2W(REG_S, 0)                                   # perno delle molle nella regolazione attuale
 
 
-def _hull(pts):
-    pts = sorted(set((round(a, 4), round(b, 4)) for a, b in pts))
-    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-    lo, up = [], []
-    for p_ in pts:
-        while len(lo) >= 2 and cross(lo[-2], lo[-1], p_) <= 0:
-            lo.pop()
-        lo.append(p_)
-    for p_ in reversed(pts):
-        while len(up) >= 2 and cross(up[-2], up[-1], p_) <= 0:
-            up.pop()
-        up.append(p_)
-    return lo[:-1] + up[:-1]
-
-
-corn = [L2W(u, w) for u in (-12.0, WALL_U + 5) for w in (-11.0, 17.0)]
-hull = _hull(corn + [(y, PT) for y, z in corn])
+# contorno: tunnel inclinato (u -12..parete, w -11..17); solo gli spigoli bassi scendono in verticale al legno
+_ub = WALL_U + 5
+hull = [L2W(-12.0, 17.0), L2W(_ub, 17.0), L2W(_ub, -11.0), (L2W(_ub, -11.0)[0], PT), (L2W(-12.0, -11.0)[0], PT),
+        L2W(-12.0, -11.0)]
+hull = clip(hull, (CUL_Y0 - 0.8, PT), (CUL_Y0 - 0.8, 0), True, 0)    # si ferma prima del piede della culla
 HY0, HY1 = min(y for y, z in hull), max(y for y, z in hull)
 printed('Base_AncoraMolle', 'Base', C_BASE,
         prism(soften(hull, 5.0), 'X', -17, 17),
-        union=[rrect(-32, 32, HY0 - 2, HY1 + 2, PT, PT + 5, 8)],
+        union=[rrect(-32, 32, HY0 - 2, HY1, PT, PT + 5, 8)],
         r=3.0, floor=PT,
         cut=[lbox(-40, WALL_U, -7.5, 13.5, -11, 11),                             # tunnel del carrello
              lbox(REG_MIN, REG_MAX, -M8_HOLE, M8_HOLE, -20, 20),                  # asole del perno
              cyl('X', L2W(REG_MIN, 0), M8_HOLE, -20, 20, 32), cyl('X', L2W(REG_MAX, 0), M8_HOLE, -20, 20, 32),
              lrod(WALL_U - 1, WALL_U + 6, REG_WS, (5 + TOL) / 2),                 # foro della vite M5
-             hole_wood(-25, HY0 + 3), hole_wood(25, HY0 + 3), hole_wood(-25, HY1 - 3), hole_wood(25, HY1 - 3)])
+             hole_wood(-24, HY0 + 4), hole_wood(24, HY0 + 4), hole_wood(-24, HY1 - 6), hole_wood(24, HY1 - 6)])
 s0 = REG_S
 car = printed('Base_Carrello', 'Base', C_BASE,
               lbox(s0 + CAR_U[0], s0 + CAR_U[1], -7, 13, -10.6, 10.6), r=1.0,
@@ -562,7 +550,7 @@ car = printed('Base_Carrello', 'Base', C_BASE,
                    lbox(s0 + 5, s0 + 10.5, REG_WS - 4.7, 14, -4.4, 4.4)])        # tasca del dado M5 (aperta sopra)
 put('Base_ViteTensione', merge(lrod(HEAD_U - 40, HEAD_U, REG_WS, 2.5, 16),       # vite M5x40
                                lrod(HEAD_U, HEAD_U + 3.5, REG_WS, 4.6, 6),         # testa
-                               lrod(WALL_U + 5.05, HEAD_U, REG_WS, 5, 24),         # rondella
+                               lrod(WALL_U + 5.2, HEAD_U, REG_WS, 5, 24),          # rondella
                                prism(soften([L2W(s0 + 5.25, REG_WS - 4.62), L2W(s0 + 10.25, REG_WS - 4.62),
                                              L2W(s0 + 10.25, REG_WS + 4.62), L2W(s0 + 5.25, REG_WS + 4.62)], 0.3), 'X', -4, 4)),  # dado M5 (AF 8) nel carrello
     'Base', C_ACQ, True)
