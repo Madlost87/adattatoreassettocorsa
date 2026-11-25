@@ -28,7 +28,10 @@ FRENO_CORSA = 30.0             # gradi, in avanti
 ACC_CORSA = 90.0               # gradi, orario visto dall'utente
 # ritorno freno: due molle a TRAZIONE dietro il braccio (lato utente), tirano il braccio verso l'utente
 MOLLA_X = (-27.5, 27.5)        # molle ai lati del braccio, agganciate alle estremita' dei perni
-MOLLA_R = 6.25                 # molla OD12.5 (ganci per perno M8)
+MOLLA_R = 6.5                  # molla OD13 (foro dei ganci >= 9 per il perno M8)
+MOLLA_K = 5.0                  # N/mm per molla: 5 kg alla manopola a fine corsa con REG_S = 0
+REG_S, REG_MIN, REG_MAX = 0.0, -3.0, 5.0   # tendimolla: spostamento dell'ancoraggio (mm, + = piu' duro)
+REG_WS = 8.5                   # vite di regolazione M5: distanza dall'asse del perno (passa sopra il perno)
 PERNO_BR = (40.0, PZ + 27.6)   # (y, z) perno M8 sul braccio, zona piena sopra il mozzo
 FRE_BRG = 23.0                 # faccia interna dei cuscinetti del freno (|x|)
 M8_HOLE = (8 + TOL) / 2
@@ -452,7 +455,6 @@ print(f"ancora molle y={ANCORA[0]:.1f} z={ANCORA[1]:.1f}   "
 
 # ------------------------------------------------------------------ 2. BASE (fissa)
 FC, AC_ = pot_chain(FRE_G0, -1), pot_chain(ACC_G0, 1)
-put('Base_Multistrato', box(-84, 50, ANCORA[0] - 20, CUL_Y1 + 4, PT - PLY, PT), 'Base', C_LEGNO)
 hole_wood = lambda x, y: cyl('Z', (x, y), (4 + TOL) / 2, PT - 1, PT + 7, 24)      # viti legno 4 mm
 
 # Culla: spalle dei cuscinetti + ponte + labbro posteriore (riposo) + labbro anteriore (finecorsa), un solo pezzo.
@@ -513,13 +515,78 @@ printed('Base_SupportoPot_Freno', 'Base', C_BASE,
         cut=[cyl('X', (PY, PZ), (7 + TOL) / 2, FC['mount'] - 1, FC['wall'][0] + 1, 32),   # boccola M7
              hole_wood(-56.5, PY - 10), hole_wood(-56.5, PY + 10)])
 
-ay, az = ANCORA
-printed('Base_AncoraMolle', 'Base', C_BASE,                           # ancoraggio delle molle di ritorno
-        prism(soften([(ay - 14, PT), (ay + 12, PT), (ay + 8, az + 9), (ay - 8, az + 9)], 6.0), 'X', -17, 17),
-        union=[rrect(-32, 32, ay - 14, ay + 12, PT, PT + 5, 8)],
+# Tendimolla: il perno M8 delle molle attraversa un carrello stampato che scorre in un tunnel lungo l'asse delle
+# molle (u, verso l'utente). Una vite M5x40 dal retro, con pomello, tira il carrello: + u = piu' precarico.
+NY, NZ = _tz, -_ty                                       # normale nel piano YZ, verso l'alto
+L2W = lambda u, w: (ANCORA[0] + u * _ty + w * NY, ANCORA[1] + u * _tz + w * NZ)
+lbox = lambda u0, u1, w0, w1, x0, x1: prism([L2W(u0, w0), L2W(u1, w0), L2W(u1, w1), L2W(u0, w1)], 'X', x0, x1)
+lrod = lambda u0, u1, w, r, seg=32: rod((0, *L2W(u0, w)), (0, *L2W(u1, w)), r, seg)
+CAR_U = (-8.0, 11.5)                                     # carrello rispetto al perno
+WALL_U = REG_MAX + CAR_U[1] + 0.5                        # faccia interna della parete posteriore
+HEAD_U = WALL_U + 5.1                                    # sotto la testa (rondella da 1 mm)
+ay, az = L2W(REG_S, 0)                                   # perno delle molle nella regolazione attuale
+
+
+def _hull(pts):
+    pts = sorted(set((round(a, 4), round(b, 4)) for a, b in pts))
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p_ in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p_) <= 0:
+            lo.pop()
+        lo.append(p_)
+    for p_ in reversed(pts):
+        while len(up) >= 2 and cross(up[-2], up[-1], p_) <= 0:
+            up.pop()
+        up.append(p_)
+    return lo[:-1] + up[:-1]
+
+
+corn = [L2W(u, w) for u in (-12.0, WALL_U + 5) for w in (-11.0, 17.0)]
+hull = _hull(corn + [(y, PT) for y, z in corn])
+HY0, HY1 = min(y for y, z in hull), max(y for y, z in hull)
+printed('Base_AncoraMolle', 'Base', C_BASE,
+        prism(soften(hull, 5.0), 'X', -17, 17),
+        union=[rrect(-32, 32, HY0 - 2, HY1 + 2, PT, PT + 5, 8)],
         r=3.0, floor=PT,
-        cut=[cyl('X', ANCORA, M8_HOLE, -35, 35, 32),
-             hole_wood(-27, ay - 8), hole_wood(27, ay - 8), hole_wood(-27, ay + 5), hole_wood(27, ay + 5)])
+        cut=[lbox(-40, WALL_U, -7.5, 13.5, -11, 11),                             # tunnel del carrello
+             lbox(REG_MIN, REG_MAX, -M8_HOLE, M8_HOLE, -20, 20),                  # asole del perno
+             cyl('X', L2W(REG_MIN, 0), M8_HOLE, -20, 20, 32), cyl('X', L2W(REG_MAX, 0), M8_HOLE, -20, 20, 32),
+             lrod(WALL_U - 1, WALL_U + 6, REG_WS, (5 + TOL) / 2),                 # foro della vite M5
+             hole_wood(-25, HY0 + 3), hole_wood(25, HY0 + 3), hole_wood(-25, HY1 - 3), hole_wood(25, HY1 - 3)])
+s0 = REG_S
+car = printed('Base_Carrello', 'Base', C_BASE,
+              lbox(s0 + CAR_U[0], s0 + CAR_U[1], -7, 13, -10.6, 10.6), r=1.0,
+              cut=[cyl('X', (ay, az), M8_HOLE, -12, 12, 32),
+                   lrod(s0 + CAR_U[0] - 1, s0 + CAR_U[1] + 1, REG_WS, (5 + TOL) / 2),
+                   lbox(s0 + 5, s0 + 10.5, REG_WS - 4.7, 14, -4.4, 4.4)])        # tasca del dado M5 (aperta sopra)
+put('Base_ViteTensione', merge(lrod(HEAD_U - 40, HEAD_U, REG_WS, 2.5, 16),       # vite M5x40
+                               lrod(HEAD_U, HEAD_U + 3.5, REG_WS, 4.6, 6),         # testa
+                               lrod(WALL_U + 5.05, HEAD_U, REG_WS, 5, 24),         # rondella
+                               prism(soften([L2W(s0 + 5.25, REG_WS - 4.62), L2W(s0 + 10.25, REG_WS - 4.62),
+                                             L2W(s0 + 10.25, REG_WS + 4.62), L2W(s0 + 5.25, REG_WS + 4.62)], 0.3), 'X', -4, 4)),  # dado M5 (AF 8) nel carrello
+    'Base', C_ACQ, True)
+printed('Base_Pomello', 'Base', C_BASE, lrod(HEAD_U + 0.5, HEAD_U + 8, REG_WS, 8.5, 48), r=1.5,
+        cut=[lrod(HEAD_U - 0.5, HEAD_U + 4, REG_WS, 4.85, 6)] +                   # sede della testa
+            [rod((8.5 * math.cos(2 * math.pi * k / 10), *L2W(HEAD_U + 2.5, REG_WS + 8.5 * math.sin(2 * math.pi * k / 10))),
+                 (8.5 * math.cos(2 * math.pi * k / 10), *L2W(HEAD_U + 9, REG_WS + 8.5 * math.sin(2 * math.pi * k / 10))), 1.6, 12)
+             for k in range(10)])                                                 # zigrinatura
+POM_Y = L2W(HEAD_U + 8, REG_WS + 8.5)[0]
+
+
+def forza(deg, sreg):
+    """kg alla manopola con le due molle (L0 48, MOLLA_K), regolazione sreg."""
+    A = L2W(sreg, 0)
+    c_, s_ = math.cos(math.radians(-deg)), math.sin(math.radians(-deg))
+    H = (PY + _ry * c_ - _rz * s_, PZ + _ry * s_ + _rz * c_)
+    L = math.hypot(H[0] - A[0], H[1] - A[1]); ux, uz = (A[0] - H[0]) / L, (A[1] - H[1]) / L
+    leva = abs((PY - H[0]) * uz - (PZ - H[1]) * ux)
+    return 2 * MOLLA_K * max(0.0, L - 48.0) * leva / (AZ - PZ) / 9.81, L
+for sr in (REG_MIN, REG_S, REG_MAX):
+    print(f"tendimolla {sr:+.0f} mm: " + "  ".join(f"{d}° {forza(d, sr)[0]:.1f} kg" for d in (0, 15, 30)) +
+          f"   molle {forza(0, sr)[1]:.1f} -> {forza(FRENO_CORSA, sr)[1]:.1f} mm")
+
+put('Base_Multistrato', box(-84, 50, min(HY0 - 4, POM_Y - 3), CUL_Y1 + 4, PT - PLY, PT), 'Base', C_LEGNO)
 
 # ------------------------------------------------------------------ 3. FRENO
 # vite M8x80 TE parz. filettata: testa sul lato DX, dado sul lato SX, punta nel manicotto (filetto da x -26)
@@ -542,7 +609,7 @@ def perno_molle(c):                                          # vite M8x80 + rond
     return merge(cyl('X', c, 4, -45, 35, 32), hexnut('X', c, 13, 0.5, 35, 40),
                  tube('X', c, 8, 4.2, -36.6, -35), hexnut('X', c, 13, 4.1, -44.6, -36.6))
 put('Fre_PernoMolle', perno_molle(PERNO_BR), 'Freno', C_ACQ, True)
-put('Base_PernoMolle', perno_molle(ANCORA), 'Base', C_ACQ, True)
+put('Base_PernoMolle', perno_molle((ay, az)), 'Base', C_ACQ, True)
 put('Fre_Molla', merge(*[rod((mx, PERNO_BR[0], PERNO_BR[1]), (mx, ay, az), MOLLA_R, 24) for mx in MOLLA_X]),
     'Freno', C_MOLLA, True)                                                          # 2 molle a trazione
 

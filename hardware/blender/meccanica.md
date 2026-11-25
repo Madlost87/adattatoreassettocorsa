@@ -17,6 +17,21 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
     posizionato in automatico perpendicolare al raggio del braccio, cioè dove le molle danno più coppia.
     Lunghezza gancio-gancio: 52 mm a riposo (4 mm di precarico), 67,5 mm a 30°. Le molle sono libere lungo tutta
     la corsa (verificato da `check_meccanica.py`). A 30° il braccio va in battuta sul labbro anteriore della culla.
+  - **Durezza e tendimolla.** Con molle da 5 N/mm il freno parte da 1,1 kg a riposo e arriva a **5 kg alla manopola a
+    fine corsa** (regolazione a metà). Il perno posteriore delle molle attraversa un **carrello** (`Base_Carrello`) che
+    scorre in un tunnel di `Base_AncoraMolle`, lungo l'asse delle molle. Una vite M5×40 entra dal retro, si avvita in un
+    dado autobloccante chiuso nel carrello e ha un **pomello zigrinato** stampato (`Base_Pomello`) dal lato utente:
+    girandolo il carrello arretra o avanza di 8 mm in tutto e cambia il precarico, senza attrezzi.
+
+    | Regolazione | a riposo | a 15° | a 30° | molle (gancio-gancio) |
+    |---|---|---|---|---|
+    | −3 mm (morbido) | 0,3 kg | 2,5 kg | 4,2 kg | 49 → 64,5 mm |
+    | 0 (nominale) | 1,1 kg | 3,3 kg | 4,9 kg | 52 → 67,5 mm |
+    | +5 mm (duro) | 2,6 kg | 4,7 kg | 6,2 kg | 57 → 72,5 mm |
+
+    Calcolo: coppia delle due molle sul perno (gancio a 30,7 mm, braccio di leva reale a ogni angolo) divisa per la
+    distanza perno-manopola (110,4 mm). La vite passa 8,5 mm sopra il perno delle molle, quindi non lo incrocia;
+    la verifica controlla carrello, vite e tunnel in tutte e tre le posizioni.
   - **Culla del freno** (`Base_Culla`): un solo pezzo stampato che riunisce le due spalle dei cuscinetti, un ponte
     sotto il mozzo e due labbri raccordati, uno dietro (riposo) e uno davanti (finecorsa), nascosti sotto il braccio.
     Le facce dei labbri sono il braccio stesso sottratto lungo la corsa: gioco ~0,8 mm ovunque, tranne due **pad in
@@ -51,7 +66,7 @@ viti da legno → 4,75), stesso gioco sul tenone nella forcella. Le sedi dei 608
 non un gioco, e con +0,75 il cuscinetto girerebbe nella sede.
 
 **Viteria unificata:** tutte le viti grosse sono M8×80 parzialmente filettate (perno freno, albero acceleratore,
-due perni delle molle), con dadi autobloccanti M8 uguali. Restano una sola M5×40 (blocco acceleratore), i grani M3×5
+due perni delle molle), con dadi autobloccanti M8 uguali. Restano due M5×40 uguali (blocco acceleratore e tendimolla), i grani M3×5
 e le viti da legno 4×16.
 
 ## Stile delle parti stampate (organico)
@@ -106,13 +121,14 @@ nuovo. Non servono attrezzi.
 | 4 | Grani M3×5 (fissano i manicotti) |
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
 | 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Fre_ViteBlocco`: fissa il tenone del blocco acceleratore nella forcella in cima al braccio) |
-| 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 12–13 mm, L0 gancio-gancio 48 mm, **allungamento ammesso ≥ 22 mm** (in uso arrivano a +19,5) |
+| 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Base_ViteTensione`: tendimolla) |
+| 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 13 mm, L0 gancio-gancio 48 mm, **rigidità 5 N/mm**, **carico massimo ≥ 125 N**, **allungamento ammesso ≥ 25 mm** (con il tendimolla al massimo arrivano a +24,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
 | 12 | Viti da legno 4×16 |
-| 1 | Multistrato 18 mm, 134×129 mm |
+| 1 | Multistrato 18 mm, 134×146 mm |
 
 ## Parti da stampare
-`Base_Culla`, `Base_SupportoPot_Freno`, `Base_AncoraMolle`, `Base_PadRiposo` e `Base_PadFinecorsa` (in TPU),
+`Base_Culla`, `Base_SupportoPot_Freno`, `Base_AncoraMolle`, `Base_Carrello`, `Base_Pomello`, `Base_PadRiposo` e `Base_PadFinecorsa` (in TPU),
 `Acc_Supporto`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
 4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B`.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.

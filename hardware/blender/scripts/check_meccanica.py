@@ -94,7 +94,10 @@ T = trees()
 for x, y in [('Acc_Giunto', 'Acc_Albero'), ('Acc_Giunto', 'Acc_DadoPosteriore'), ('Acc_Giunto', 'Acc_DadoPot'),
              ('Acc_Potenziometro', 'Acc_Albero'), ('Acc_Potenziometro', 'Acc_DadoPosteriore'),
              ('Fre_Giunto', 'Fre_Perno'), ('Fre_Giunto', 'Fre_Dado_SX'), ('Fre_Giunto', 'Fre_DadoPot'),
-             ('Fre_Potenziometro', 'Fre_Perno'), ('Fre_Potenziometro', 'Fre_Dado_SX')]:
+             ('Fre_Potenziometro', 'Fre_Perno'), ('Fre_Potenziometro', 'Fre_Dado_SX'),
+             ('Base_Carrello', 'Base_AncoraMolle'), ('Base_Carrello', 'Base_PernoMolle'), ('Base_Carrello', 'Base_ViteTensione'),
+             ('Base_AncoraMolle', 'Base_PernoMolle'), ('Base_AncoraMolle', 'Base_ViteTensione'), ('Base_Pomello', 'Base_AncoraMolle'),
+             ('Base_PernoMolle', 'Base_ViteTensione')]:
     if T[x].overlap(T[y]):
         problems += 1; print(f"catena interna: {x} x {y}")
 # molle del freno: nel modello sono rigide; qui si ricostruiscono dal perno del braccio (che ruota)

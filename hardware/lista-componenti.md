@@ -13,14 +13,14 @@
 - 4 × Vite M8×80 testa esagonale parzialmente filettata (DIN 931, 8.8)
 - 4 × Dado M8 autobloccante
 - 3 × Rondella M8
-- 1 × Vite M5×40
-- 1 × Dado M5 autobloccante
-- 1 × Rondella M5
+- 2 × Vite M5×40
+- 2 × Dado M5 autobloccante
+- 2 × Rondella M5
 - 4 × Grano M3×5
-- 2 × Molla a trazione con ganci per M8, Ø est. 12–13 mm, L0 48 mm, allungamento ≥ 22 mm
+- 2 × Molla a trazione con ganci per M8, Ø est. 13 mm, L0 48 mm, 5 N/mm, carico max ≥ 125 N, allungamento ≥ 25 mm
 - 3 × Elastico in gomma Ø 10–15 mm (o O-ring NBR 10×1,5)
 - 12 × Vite da legno 4×16
-- 1 × Multistrato 18 mm, 134×129 mm
+- 1 × Multistrato 18 mm, 134×146 mm
 
 ## Da stampare
 - Fre_Braccio
@@ -32,6 +32,8 @@
 - Base_Culla
 - Base_SupportoPot_Freno
 - Base_AncoraMolle
+- Base_Carrello
+- Base_Pomello
 - Base_PadRiposo (TPU)
 - Base_PadFinecorsa (TPU)
 - Acc_Supporto
