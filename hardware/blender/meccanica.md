@@ -12,11 +12,18 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
   Il potenziometro è anche qui 1:1 tramite manicotto stampato: 90° corrispondono a circa 1.350 punti ADC.
 - **Ritorni e finecorsa**
   - Freno: **due molle a trazione dietro il braccio** (lato utente), che tirano il braccio verso di te contro il
-    `Base_FermoRiposo`. Sono agganciate alle estremità di un perno (vite M8×80) che attraversa il braccio nella zona
+    labbro posteriore della `Base_Culla`. Sono agganciate alle estremità di un perno (vite M8×80) che attraversa il braccio nella zona
     piena sopra il mozzo, ai due lati (x = ±27,5), e a un secondo perno uguale sul supporto `Base_AncoraMolle`. Il supporto è
     posizionato in automatico perpendicolare al raggio del braccio, cioè dove le molle danno più coppia.
     Lunghezza gancio-gancio: 52 mm a riposo (4 mm di precarico), 67,5 mm a 30°. Le molle sono libere lungo tutta
-    la corsa (verificato da `check_meccanica.py`). A 30° il braccio va in battuta sul perno del `Base_FinecorsaFreno`, davanti.
+    la corsa (verificato da `check_meccanica.py`). A 30° il braccio va in battuta sul labbro anteriore della culla.
+  - **Culla del freno** (`Base_Culla`): un solo pezzo stampato che riunisce le due spalle dei cuscinetti, un ponte
+    sotto il mozzo e due labbri raccordati, uno dietro (riposo) e uno davanti (finecorsa), nascosti sotto il braccio.
+    Le facce dei labbri sono il braccio stesso sottratto lungo la corsa: gioco ~0,8 mm ovunque, tranne due **pad in
+    TPU** (`Base_PadRiposo`, `Base_PadFinecorsa`, 26 mm di larghezza, ~2,5 mm di spessore) incastrati in tasche, che
+    sono le sole parti che toccano, esattamente a 0° e a 30° (verificato da `check_meccanica.py`). I pad smorzano il
+    colpo e si possono ristampare più spessi o più sottili per ritoccare la corsa. Le battute stanno a 20–35 mm dal
+    perno: con 100 N sulla manopola il labbro anteriore prende ~550 N, per questo è pieno e largo alla base.
   - Acceleratore: un **tamburo** (`Acc_Tamburo`, Ø25) fra i due cuscinetti, al posto del tubo distanziale, in un
     vano aperto sopra e sui due lati. Il ritorno lo fa un elastico ad anello, agganciato a un nottolino nella gola
     del tamburo e a un fungo sul fondo del vano: girando la manopola l'elastico si avvolge sulla gola (raggio 9).
@@ -31,7 +38,7 @@ Per provare i movimenti in Blender si ruotano gli empty **Fre_Rotazione** (asse 
 ## Cuscinetti e assi
 | Asse | Supporto | Bloccaggio |
 |---|---|---|
-| Perno freno (vite M8×80) | 2 × 608ZZ nelle spalle `Base_Spalla_DX/SX` | pacco serrato fra la testa della vite (lato DX) e il dado autobloccante (lato SX): testa, distanziale, cuscinetto, distanziale, braccio, distanziale, cuscinetto, distanziale, rondella, dado. La punta prosegue per 6 mm nel manicotto del potenziometro. Il perno gira insieme al braccio. Il cuscinetto DX lavora sul gambo liscio, quello SX ha 4 mm su 7 sul filetto (inizia 22 mm prima della punta). |
+| Perno freno (vite M8×80) | 2 × 608ZZ nelle spalle della `Base_Culla` | pacco serrato fra la testa della vite (lato DX) e il dado autobloccante (lato SX): testa, distanziale, cuscinetto, distanziale, braccio, distanziale, cuscinetto, distanziale, rondella, dado. La punta prosegue per 6 mm nel manicotto del potenziometro. Il perno gira insieme al braccio. Il cuscinetto DX lavora sul gambo liscio, quello SX ha 4 mm su 7 sul filetto (inizia 22 mm prima della punta). |
 | Albero acceleratore (vite M8×80) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: manopola, distanziale, cuscinetto, tamburo, cuscinetto, distanziale, dado. Il dado deve stare sul tratto filettato: con la M8×80 (b = 22 mm) il filetto inizia 58 mm sotto la testa, prima della faccia di serraggio. Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
 
 **Manicotti (al posto dei giunti flessibili):** stampati, Ø16 × 16 mm. Da un lato un foro da 8 profondo 8 per
@@ -60,15 +67,16 @@ Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generat
 |---|---|---|
 | `Fre_Braccio` | profilo 12, asole 5, spigoli 2,5 | 80,9 cm³ |
 | `Acc_Supporto` | profilo 6, spigoli 2,5 | 50,3 cm³ |
-| `Base_Spalla_DX/SX`, `Base_FinecorsaFreno`, `Base_AncoraMolle` | spigoli 3, piedi tondi | 11,1 / 22,2 / 32,2 cm³ |
-| `Base_FermoRiposo` | spigoli 2 | 24,7 cm³ |
+| `Base_Culla` | spigoli 3, piede tondo | 129,4 cm³ |
+| `Base_AncoraMolle` | spigoli 3, piede tondo | 32,2 cm³ |
+| `Base_PadRiposo`, `Base_PadFinecorsa` (TPU) | — | 1,0 / 0,9 cm³ |
 | `Base_SupportoPot_Freno` | spigoli 1,5 (parete da 4 mm) | 7,3 cm³ |
 
 ## Braccio del freno
 `Fre_Braccio` è l'intersezione di un profilo laterale affusolato (`ARM_FRONT`/`ARM_BACK`) e di uno frontale (`ARM_HW`):
 40 mm al perno, 26 al punto vita, 32 in cima a filo del blocco acceleratore. È alto **99,4 mm** (limite 100): dal fondo
 del mozzo (r 14 attorno al perno, z −106,1) alla forcella (z −20,7). Il gruppo acceleratore resta dov'era; perno e base sono
-saliti di 53,5 mm e tutte le quote basse (battuta di riposo, perno delle molle, finecorsa) seguono il perno, quindi coppie e
+saliti di 53,5 mm e tutte le quote basse (battuta di riposo, perno delle molle) seguono il perno, quindi coppie e
 corse non cambiano. Ha una campata di asole passanti con diagonale. Restano fissi: mozzo e foro del perno, forcella da 22,2 per il tenone con la vite M5, foro del perno delle molle
 e battuta posteriore sul fermo. Il braccio originale è conservato nella collezione nascosta `Archivio`.
 
@@ -100,11 +108,11 @@ nuovo. Non servono attrezzi.
 | 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Fre_ViteBlocco`: fissa il tenone del blocco acceleratore nella forcella in cima al braccio) |
 | 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 12–13 mm, L0 gancio-gancio 48 mm, **allungamento ammesso ≥ 22 mm** (in uso arrivano a +19,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
-| 16 | Viti da legno 4×16 |
-| 1 | Multistrato 18 mm, 134×148 mm |
+| 12 | Viti da legno 4×16 |
+| 1 | Multistrato 18 mm, 134×129 mm |
 
 ## Parti da stampare
-`Base_Spalla_DX`, `Base_Spalla_SX`, `Base_SupportoPot_Freno`, `Base_FinecorsaFreno`, `Base_AncoraMolle`, `Base_FermoRiposo`,
+`Base_Culla`, `Base_SupportoPot_Freno`, `Base_AncoraMolle`, `Base_PadRiposo` e `Base_PadFinecorsa` (in TPU),
 `Acc_Supporto`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
 4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B`.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.

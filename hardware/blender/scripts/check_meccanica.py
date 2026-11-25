@@ -34,7 +34,7 @@ OK = {frozenset(p) for p in [
     ('Fre_Perno', 'Fre_Cuscinetto_DX'), ('Fre_Perno', 'Fre_Cuscinetto_SX'),
     ('Fre_Distanziale_DX_int', 'Fre_Cuscinetto_DX'), ('Fre_Distanziale_SX_int', 'Fre_Cuscinetto_SX'),
     ('Fre_Distanziale_DX_est', 'Fre_Cuscinetto_DX'), ('Fre_Distanziale_SX_est', 'Fre_Cuscinetto_SX'),
-    ('Fre_Giunto', 'Fre_Potenziometro'), ('Fre_Braccio', 'Fre_Molla'), ('Fre_PernoMolle', 'Fre_Molla'), ('Fre_Braccio', 'Base_FermoRiposo'),
+    ('Fre_Giunto', 'Fre_Potenziometro'), ('Fre_Braccio', 'Fre_Molla'), ('Fre_PernoMolle', 'Fre_Molla'), ('Fre_Braccio', 'Base_PadRiposo'), ('Fre_Braccio', 'Base_PadFinecorsa'),
     ('Acc_Albero', 'Acc_Cuscinetto_A'), ('Acc_Albero', 'Acc_Cuscinetto_B'),
     ('Acc_Distanziale_A', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_B'),
     ('Acc_Distanziale_B', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
@@ -77,8 +77,9 @@ for e in (fre, acc):
         c.mute = True
 FC = -math.degrees(fre.constraints[0].min_x)
 AC = math.degrees(acc.constraints[0].max_y)
-for b, a, x, y in [(-0.5, 0, 'Fre_Braccio', 'Base_FermoRiposo'), (0.5, 0, 'Fre_Braccio', 'Base_FermoRiposo'),
-                   (FC - 0.5, 0, 'Fre_Braccio', 'Base_FinecorsaFreno'), (FC + 0.5, 0, 'Fre_Braccio', 'Base_FinecorsaFreno'),
+for b, a, x, y in [(-0.5, 0, 'Fre_Braccio', 'Base_PadRiposo'), (0.5, 0, 'Fre_Braccio', 'Base_PadRiposo'),
+                   (FC - 0.5, 0, 'Fre_Braccio', 'Base_PadFinecorsa'), (FC + 0.5, 0, 'Fre_Braccio', 'Base_PadFinecorsa'),
+                   (-0.5, 0, 'Fre_Braccio', 'Base_Culla'), (FC + 0.5, 0, 'Fre_Braccio', 'Base_Culla'),
                    (0, -0.5, 'Acc_Tamburo', 'Acc_Supporto'), (0, 0.5, 'Acc_Tamburo', 'Acc_Supporto'),
                    (0, AC - 0.5, 'Acc_Tamburo', 'Acc_Supporto'), (0, AC + 0.5, 'Acc_Tamburo', 'Acc_Supporto')]:
     pose(b, a)

@@ -26,7 +26,6 @@ TOL = 0.75                     # gioco sui fori (diametro)
 SEAT = 22.15                   # sede cuscinetto 608 (forzamento leggero)
 FRENO_CORSA = 30.0             # gradi, in avanti
 ACC_CORSA = 90.0               # gradi, orario visto dall'utente
-S_Z = PZ + 40.0                # quota asse molla freno (40 mm sopra il perno)
 # ritorno freno: due molle a TRAZIONE dietro il braccio (lato utente), tirano il braccio verso l'utente
 MOLLA_X = (-27.5, 27.5)        # molle ai lati del braccio, agganciate alle estremita' dei perni
 MOLLA_R = 6.25                 # molla OD12.5 (ganci per perno M8)
@@ -34,7 +33,9 @@ PERNO_BR = (40.0, PZ + 27.6)   # (y, z) perno M8 sul braccio, zona piena sopra i
 FRE_BRG = 23.0                 # faccia interna dei cuscinetti del freno (|x|)
 M8_HOLE = (8 + TOL) / 2
 MOLLA_L_RIPOSO = 52.0          # lunghezza gancio-gancio a riposo (molla L0 48 -> 4 mm di precarico)
-STOP_GAP, STOP_R = 34.0, 6.0   # finecorsa anteriore: distanza dalla faccia del braccio, raggio del perno
+CUL_Y0, CUL_Y1 = 6.0, 98.0     # culla: piede da y0 (dietro il fermo) a y1 (davanti al finecorsa)
+LIP_HW = 19.0                  # semilarghezza dei labbri (le molle passano da |x| 21.25)
+PAD_HW, PAD_DEG = 13.0, 5.0    # pad TPU: semilarghezza, spessore come rotazione (~2.5 mm a r 29)
 M5_Y, M5_Z = 53.1, -25.9       # foro trasversale esistente in cima al braccio
 GIU_L, GIU_R = 16.0, 8.0       # manicotto stampato albero M8 -> potenziometro (al posto del giunto flessibile)
 POT_SH, POT_BUSH = 15.0, 7.0   # potenziometro: albero 15 mm dalla battuta, boccola M7 lunga 7
@@ -45,6 +46,7 @@ C_BASE = (0.90, 0.55, 0.20, 1)
 C_ACC = (0.25, 0.55, 0.90, 1)
 C_ACQ = (0.55, 0.57, 0.60, 1)
 C_MOLLA = (0.85, 0.80, 0.20, 1)
+C_PAD = (0.15, 0.15, 0.15, 1)
 
 
 # ------------------------------------------------------------------ helper geometria
@@ -239,7 +241,7 @@ for en in ('Acc_Rotazione', 'Fre_Rotazione'):
             unparent_keep(ch)
 bpy.context.view_layer.update()
 
-for n in ('Acc_Blocco', 'CUT_Acc_Blocco_Scasso', 'Acc_Tenone', 'CUT_Acc_SedeDado', 'Acc_DadoGiunto',
+for n in ('Base_Spalla_DX', 'Base_Spalla_SX', 'Base_FinecorsaFreno', 'Base_FermoRiposo', 'Acc_Blocco', 'CUT_Acc_Blocco_Scasso', 'Acc_Tenone', 'CUT_Acc_SedeDado', 'Acc_DadoGiunto',
           'CUT_Acc_ForoPot', 'CUT_Fre_ForoPot', 'Acc_LevaRitorno', 'Acc_PernoMolla', 'Acc_MollaRitorno',
           'Acc_Tubo', 'Acc_Coperchio', 'Base_TorrettaMolla', 'Fre_Rondella_DX', 'Fre_Dado_DX'):
     remove(n)
@@ -249,7 +251,7 @@ if D.objects.get('Acc_DadoAnteriore') and not D.objects.get('Acc_TestaVite'):
 # ------------------------------------------------------------------ 0b. BRACCIO FRENO (hard surface, alleggerito)
 # Profilo laterale (y, z) e semilarghezza frontale (z, x) in mm, braccio a riposo.
 # Vincoli: mozzo sul perno (larghezza 40 = tra i distanziali), forcella per il tenone (22.2) con foro M5,
-# piano verticale per la molla attorno a S_Z, battuta posteriore sul fermo (z PZ+9.6..PZ+33.6).
+# battuta posteriore sul pad di riposo della culla (z PZ+9.6..PZ+33.6).
 ARM_FRONT = [(67.5, PZ), (68.5, PZ + 20), (66, -64), (69, -42), (69, -20.7)]
 ARM_BACK = [(38, -20.7), (38, -40), (40, -50), (31, PZ + 39), (30.5, PZ + 33.6), (30.5, PZ + 9.6), (36, PZ)]
 ARM_HW = [(PZ - 20, 20), (PZ + 18, 20), (-68, 14), (-50, 13), (-38, 16), (-20.7, 16)]
@@ -437,28 +439,6 @@ apply_bool(arm, [
 chamfer(arm)
 
 # ------------------------------------------------------------------ 1. misure dal braccio freno
-dg = bpy.context.evaluated_depsgraph_get()
-ev = arm.evaluated_get(dg); me = ev.to_mesh()
-AV = [arm.matrix_world @ v.co for v in me.vertices]
-tree = BVHTree.FromPolygons(AV, [p.vertices[:] for p in me.polygons])
-ev.to_mesh_clear()
-hit = tree.ray_cast(Vector((0, 0.3, S_Z * MM)), Vector((0, -1, 0)))
-ARM_FACE_Y = hit[0].y / MM                       # faccia anteriore braccio alla quota molla
-POST_Y = ARM_FACE_Y + STOP_GAP                   # faccia del blocco di finecorsa
-R = Matrix.Rotation(math.radians(-FRENO_CORSA), 4, 'X')
-piv = Vector((0, PY, PZ)) * MM
-# asse molla riportato nel riferimento del braccio a riposo -> dove lo tocca il braccio ruotato di FRENO_CORSA
-Ri = R.inverted()
-d_ = (Ri.to_3x3() @ Vector((0, -1, 0))).normalized()
-yc = -1e9
-for k in range(16):                                   # bordo e centro del perno di finecorsa
-    for rr in (0.0, STOP_R):
-        t = 2 * math.pi * k / 16
-        o_ = piv + Ri @ (Vector((rr * math.cos(t) * MM, 0.3, (S_Z + rr * math.sin(t)) * MM)) - piv)
-        h = tree.ray_cast(o_, d_)
-        if h[0] is not None:
-            yc = max(yc, (piv + R @ (h[0] - piv)).y / MM)
-BOSS_L = POST_Y - yc - 0.1                       # il perno guida molla fa da finecorsa a FRENO_CORSA (+0.1 mm)
 # ancoraggio molle: perpendicolare al raggio perno->attacco, verso l'utente (massima coppia)
 _ry, _rz = PERNO_BR[0] - PY, PERNO_BR[1] - PZ
 _rl = math.hypot(_ry, _rz)
@@ -467,27 +447,64 @@ ANCORA = (PERNO_BR[0] + MOLLA_L_RIPOSO * _ty, PERNO_BR[1] + MOLLA_L_RIPOSO * _tz
 _c, _s = math.cos(math.radians(-FRENO_CORSA)), math.sin(math.radians(-FRENO_CORSA))
 PERNO_30 = (PY + _ry * _c - _rz * _s, PZ + _ry * _s + _rz * _c)
 MOLLA_L_30 = math.hypot(PERNO_30[0] - ANCORA[0], PERNO_30[1] - ANCORA[1])
-print(f"finecorsa: perno lungo {BOSS_L:.1f} mm   ancora molle y={ANCORA[0]:.1f} z={ANCORA[1]:.1f}   "
+print(f"ancora molle y={ANCORA[0]:.1f} z={ANCORA[1]:.1f}   "
       f"molle gancio-gancio {MOLLA_L_RIPOSO:.0f} -> {MOLLA_L_30:.1f} mm a {FRENO_CORSA:.0f}°")
 
 # ------------------------------------------------------------------ 2. BASE (fissa)
 FC, AC_ = pot_chain(FRE_G0, -1), pot_chain(ACC_G0, 1)
-put('Base_Multistrato', box(-84, 50, ANCORA[0] - 20, POST_Y + 20, PT - PLY, PT), 'Base', C_LEGNO)
+put('Base_Multistrato', box(-84, 50, ANCORA[0] - 20, CUL_Y1 + 4, PT - PLY, PT), 'Base', C_LEGNO)
 hole_wood = lambda x, y: cyl('Z', (x, y), (4 + TOL) / 2, PT - 1, PT + 7, 24)      # viti legno 4 mm
 
+# Culla: spalle dei cuscinetti + ponte + labbro posteriore (riposo) + labbro anteriore (finecorsa), un solo pezzo.
+# Le facce dei labbri sono il braccio stesso sottratto lungo la corsa: copie allargate (gioco ~0.8 mm) per il
+# corpo, copie esatte per le tasche dei pad in TPU, che sono le sole parti che toccano (a 0° e a FRENO_CORSA).
+def arm_at(deg, k=1.0, kx=1.0):
+    bm = bmesh.new(); bm.from_mesh(arm.data)
+    c = Vector((0, PY, PZ)) * MM
+    S = Matrix.Diagonal(Vector((kx, k, k, 1.0)))
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(c) @ Matrix.Rotation(math.radians(-deg), 4, 'X') @ S
+                        @ Matrix.Translation(-c), verts=bm.verts)
+    return bm
+
+
+def bm_of(o):
+    bm = bmesh.new(); bm.from_mesh(o.data); return bm
+
+
+def pad_parts(lip, angs, zband):
+    """Volume fra la faccia esatta del braccio (angs[0]) e la stessa spinta di PAD_DEG dentro il labbro."""
+    t = put('_pad', arm_at(angs[1]), 'Base', C_PAD)
+    apply_bool(t, [arm_at(angs[2])], 'UNION')
+    apply_bool(t, [box(-PAD_HW, PAD_HW, -50, 200, *zband)], 'INTERSECT')
+    pocket = bm_of(t)
+    apply_bool(t, [lip()], 'INTERSECT')
+    apply_bool(t, [arm_at(angs[0])], 'DIFFERENCE')
+    pad = bm_of(t); remove('_pad')
+    return pocket, pad
+
+
+cul_rear = lambda: prism(soften([(CUL_Y0 + 10, PT), (44, PT), (44, PZ - 16), (33, PZ + 31), (CUL_Y0 + 13, PZ + 31)], 5.0),
+                         'X', -LIP_HW, LIP_HW)
+cul_front = lambda: prism(soften([(56, PT), (CUL_Y1, PT), (CUL_Y1 - 6, PZ + 22), (83.5, PZ + 22), (69, PZ)], 5.0, {3: 1.5}), 'X', -LIP_HW, LIP_HW)
+body = [cul_rear(), cul_front(),
+        rrect(-32, 32, CUL_Y0, CUL_Y1, PT, PT + 5, 8),                       # piede unico
+        box(-FRE_BRG + 1, FRE_BRG - 1, PY - 16, PY + 16, PT, PZ - 16)]       # ponte sotto il mozzo
+cuts = []
 for s, nm in ((1, 'DX'), (-1, 'SX')):
     b0 = FRE_BRG
     xs = sorted(((b0 - 2) * s, (b0 + 7) * s))
-    xf = sorted(((b0 - 3) * s, (b0 + 9) * s))
-    seat = sorted((b0 * s, (b0 + 7.5) * s))
-    lip = sorted(((b0 - 2.5) * s, (b0 + 0.5) * s))
-    printed(f'Base_Spalla_{nm}', 'Base', C_BASE,
-            box(xs[0], xs[1], PY - 16, PY + 16, PT, PZ),
-            union=[cyl('X', (PY, PZ), 16, xs[0], xs[1], 64), rrect(xf[0], xf[1], PY - 30, PY + 30, PT, PT + 5, 5)],
-            r=3.0, floor=PT,
-            cut=[cyl('X', (PY, PZ), SEAT / 2, seat[0], seat[1], 64),
-                 cyl('X', (PY, PZ), 8, lip[0], lip[1], 48),
-                 hole_wood((b0 + 3) * s, PY - 23), hole_wood((b0 + 3) * s, PY + 23)])
+    body += [box(xs[0], xs[1], PY - 16, PY + 16, PT, PZ), cyl('X', (PY, PZ), 16, xs[0], xs[1], 64)]
+    cuts += [cyl('X', (PY, PZ), SEAT / 2, *sorted((b0 * s, (b0 + 7.5) * s)), 64),
+             cyl('X', (PY, PZ), 8, *sorted(((b0 - 2.5) * s, (b0 + 0.5) * s)), 48),
+             hole_wood((b0 + 3) * s, PY - 23), hole_wood(27 * s, CUL_Y1 - 8), hole_wood(12 * s, CUL_Y0 + 4)]
+cuts.append(cyl('X', (PY, PZ), ARM_HUB_R + 1.5, -FRE_BRG + 0.5, FRE_BRG - 0.5, 64))   # gioco attorno al mozzo
+# corpo: braccio allargato lungo tutta la corsa (oltre le battute di 1.5°)
+cuts += [arm_at(a, 1.03, 1.1) for a in [-1.5] + [FRENO_CORSA * k / 12 for k in range(13)] + [FRENO_CORSA + 1.5]]
+POCK_R, PAD_R = pad_parts(cul_rear, (0, -PAD_DEG / 2, -PAD_DEG), (PZ + 9, PZ + 30))
+POCK_F, PAD_F = pad_parts(cul_front, (FRENO_CORSA, FRENO_CORSA + PAD_DEG / 2, FRENO_CORSA + PAD_DEG), (PZ + 4, PZ + 22))
+printed('Base_Culla', 'Base', C_BASE, body[0], union=body[1:], r=3.0, floor=PT, cut=cuts + [POCK_R, POCK_F])
+put('Base_PadRiposo', PAD_R, 'Base', C_PAD)
+put('Base_PadFinecorsa', PAD_F, 'Base', C_PAD)
 
 printed('Base_SupportoPot_Freno', 'Base', C_BASE,
         box(*sorted(FC['wall']), PY - 16, PY + 16, PT, PZ),
@@ -496,14 +513,6 @@ printed('Base_SupportoPot_Freno', 'Base', C_BASE,
         cut=[cyl('X', (PY, PZ), (7 + TOL) / 2, FC['mount'] - 1, FC['wall'][0] + 1, 32),   # boccola M7
              hole_wood(-56.5, PY - 10), hole_wood(-56.5, PY + 10)])
 
-printed('Base_FinecorsaFreno', 'Base', C_BASE,                         # battuta a FRENO_CORSA
-        prism(soften([(POST_Y, PT), (POST_Y + 10, PT), (POST_Y + 10, S_Z + 9), (POST_Y, S_Z + 9)], 4.0), 'X', -12, 12),
-        union=[rrect(-12, 12, POST_Y - 14, POST_Y + 16, PT, PT + 5, 6)],
-        r=3.0, floor=PT,
-        post=[cyl('Y', (0, S_Z), STOP_R, POST_Y - BOSS_L, POST_Y + 1, 48)],
-        cut=[hole_wood(-7, POST_Y - 8), hole_wood(7, POST_Y - 8),
-             hole_wood(-7, POST_Y + 11), hole_wood(7, POST_Y + 11)])
-
 ay, az = ANCORA
 printed('Base_AncoraMolle', 'Base', C_BASE,                           # ancoraggio delle molle di ritorno
         prism(soften([(ay - 14, PT), (ay + 12, PT), (ay + 8, az + 9), (ay - 8, az + 9)], 6.0), 'X', -17, 17),
@@ -511,14 +520,6 @@ printed('Base_AncoraMolle', 'Base', C_BASE,                           # ancoragg
         r=3.0, floor=PT,
         cut=[cyl('X', ANCORA, M8_HOLE, -35, 35, 32),
              hole_wood(-27, ay - 8), hole_wood(27, ay - 8), hole_wood(-27, ay + 5), hole_wood(27, ay + 5)])
-
-back_y = min(tree.ray_cast(Vector((x * MM, -0.3, z * MM)), Vector((0, 1, 0)))[0].y
-             for x in (-10, 0, 10) for z in (PZ + 9.6, PZ + 19.6, PZ + 29.6, PZ + 33.6)) / MM
-printed('Base_FermoRiposo', 'Base', C_BASE,
-        prism(soften([(15, PT), (back_y - 0.1, PT), (back_y - 0.1, PZ + 34.6), (15, PZ + 34.6)], 4.0, {1: 0.5}), 'X', -12, 12),
-        union=[rrect(-20, 20, 15, back_y - 0.1, PT, PT + 5, 5)],
-        r=2.0, floor=PT,
-        cut=[hole_wood(-16, 22.5), hole_wood(16, 22.5)])
 
 # ------------------------------------------------------------------ 3. FRENO
 # vite M8x80 TE parz. filettata: testa sul lato DX, dado sul lato SX, punta nel manicotto (filetto da x -26)

@@ -19,8 +19,8 @@
 - 4 × Grano M3×5
 - 2 × Molla a trazione con ganci per M8, Ø est. 12–13 mm, L0 48 mm, allungamento ≥ 22 mm
 - 3 × Elastico in gomma Ø 10–15 mm (o O-ring NBR 10×1,5)
-- 16 × Vite da legno 4×16
-- 1 × Multistrato 18 mm, 134×148 mm
+- 12 × Vite da legno 4×16
+- 1 × Multistrato 18 mm, 134×129 mm
 
 ## Da stampare
 - Fre_Braccio
@@ -29,12 +29,11 @@
 - Fre_Distanziale_DX_est
 - Fre_Distanziale_SX_int
 - Fre_Distanziale_SX_est
-- Base_Spalla_DX
-- Base_Spalla_SX
+- Base_Culla
 - Base_SupportoPot_Freno
-- Base_FinecorsaFreno
 - Base_AncoraMolle
-- Base_FermoRiposo
+- Base_PadRiposo (TPU)
+- Base_PadFinecorsa (TPU)
 - Acc_Supporto
 - Acc_Tamburo
 - Acc_Giunto
