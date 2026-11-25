@@ -47,21 +47,32 @@ non un gioco, e con +0,75 il cuscinetto girerebbe nella sede.
 due perni delle molle), con dadi autobloccanti M8 uguali. Restano una sola M5×40 (blocco acceleratore), i grani M3×5
 e le viti da legno 4×16.
 
+## Stile delle parti stampate (organico)
+Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generato dallo script:
+- **Profili raccordati:** le sagome sono poligoni con gli angoli sostituiti da curve (`soften`). Restano quasi vivi solo
+  gli angoli funzionali, per esempio la cima del braccio a filo del supporto.
+- **Raccordi tondi** (`fillet`, 5 segmenti) su tutti gli spigoli esterni, convessi e concavi, applicati **prima** dei
+  tagli funzionali. Sedi dei cuscinetti, fori, forcella, battute e perno di finecorsa restano quindi precisi. Sugli spigoli
+  che appoggiano sul piatto di stampa il raccordo è ridotto a un quinto, per non creare sbalzi.
+- **Alleggerimenti ad asola** con angoli tondi al posto delle finestre triangolari.
+
+| Parte | Raccordo | Volume |
+|---|---|---|
+| `Fre_Braccio` | profilo 12, asole 5, spigoli 2,5 | 109,9 cm³ |
+| `Acc_Supporto` | profilo 6, spigoli 2,5 | 50,3 cm³ |
+| `Base_Spalla_DX/SX`, `Base_FinecorsaFreno`, `Base_AncoraMolle` | spigoli 3, piedi tondi | 11,1 / 21,6 / 32,2 cm³ |
+| `Base_FermoRiposo` | spigoli 2 | 24,7 cm³ |
+| `Base_SupportoPot_Freno` | spigoli 1,5 (parete da 4 mm) | 7,3 cm³ |
+
 ## Braccio del freno
-`Fre_Braccio` è generato dallo script (sezione 0b) in stile hard surface. È l'intersezione di un profilo
-laterale affusolato (`ARM_FRONT`/`ARM_BACK`) e di uno frontale (`ARM_HW`): 40 mm al perno, 26 al punto vita,
-32 in cima a filo del blocco acceleratore. Ha un traliccio a tre campate di finestre passanti, una scanalatura a V
-sul dorso e sul fronte e smussi da 1 mm su tutti gli spigoli. Volume 96,6 cm³ contro i 131,6 dell'originale (−27%).
-Restano fissi: mozzo e foro del perno, forcella da 22,2 per il tenone con foro M5, piano verticale della molla e
-battuta posteriore sul fermo. Il braccio originale è conservato nella collezione nascosta `Archivio`.
+`Fre_Braccio` è l'intersezione di un profilo laterale affusolato (`ARM_FRONT`/`ARM_BACK`) e di uno frontale (`ARM_HW`):
+40 mm al perno, 26 al punto vita, 32 in cima a filo del blocco acceleratore. Ha un traliccio a tre campate di asole
+passanti. Restano fissi: mozzo e foro del perno, forcella da 22,2 per il tenone con la vite M5, foro del perno delle molle
+e battuta posteriore sul fermo. Il braccio originale è conservato nella collezione nascosta `Archivio`.
 
 ## Supporto dell'acceleratore
-`Acc_Supporto` segue lo stesso linguaggio del braccio:
-- **Forma:** intersezione di profilo laterale (`SUP_SIDE`) e frontale (`SUP_FRONT`). Il naso è smussato e il fondo
-  inclinato prosegue il dorso del braccio. Il tetto ha gli spigoli tagliati e una scanalatura a V.
-- **Alleggerimento:** vano aperto fra i cuscinetti, finestre a traliccio sulle pareti della gabbia, una finestra nel
-  fondo.
-- **Peso:** volume 51,0 cm³ contro 75,9 (−33%).
+`Acc_Supporto` è l'intersezione di un profilo laterale (`SUP_SIDE`) e di uno frontale (`SUP_FRONT`), con naso e
+tetto arrotondati. È alleggerito dal vano aperto fra i cuscinetti, da asole sulle pareti della gabbia e da una finestra nel fondo.
 
 **Vano del tamburo**, fra i cuscinetti, aperto con una finestra sopra (18 mm) e due sui lati (alte 21 mm). Dietro il
 cuscinetto anteriore resta uno spallamento di 4 mm, che regge la spinta della frenata. La gabbia posteriore resta

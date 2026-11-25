@@ -165,10 +165,15 @@ def apply_bool(o, bms, op):
         me = t.data; D.objects.remove(t); D.meshes.remove(me)
 
 
-def printed(name, coll_name, color, body, union=(), cut=()):
+def printed(name, coll_name, color, body, union=(), cut=(), r=None, floor=None, post=()):
+    """Parte stampata: corpo + unioni -> raccordo organico r (facoltativo) -> unioni funzionali post -> tagli."""
     o = put(name, body, coll_name, color)
     if union:
         apply_bool(o, list(union), 'UNION')
+    if r:
+        fillet(o, r, floor=floor)
+    if post:
+        apply_bool(o, list(post), 'UNION')
     if cut:
         apply_bool(o, list(cut), 'DIFFERENCE')
     return o
@@ -252,7 +257,8 @@ ARM_HUB_R = 14.0
 ARM_WALL, ARM_RIB = 5.0, 4.0           # spessore cornice e diagonali del traliccio
 ARM_WIN = [(-122, -111, +1), (-106, -79, -1), (-74, -48, +1)]   # finestre: z0, z1, verso della diagonale
 ARM_GROOVE = [(ARM_BACK, -118, -46, +1), (ARM_FRONT, -100, -46, -1)]   # scanalature: profilo, z0, z1, lato
-ARM_CHAMFER = 1.0
+ARM_CHAMFER = 0.6                     # smusso dei soli tagli funzionali
+ARM_SOFT, ARM_WIN_R, ARM_FILLET = 12.0, 5.0, 2.5   # raccordi del profilo, delle asole, degli spigoli
 C_FRE = (0.78, 0.50, 0.70, 1)
 
 
@@ -265,10 +271,10 @@ def _edge_y(pts, z):
 
 
 def prism(poly, axis, a0, a1):
-    """Prisma da poligono 2D (anche concavo). axis 'X': poly in (y,z); axis 'Y': poly in (x,z)."""
+    """Prisma da poligono 2D (anche concavo). axis 'X': poly in (y,z); 'Y': (x,z); 'Z': (x,y)."""
     from mathutils.geometry import tessellate_polygon
     bm = bmesh.new()
-    P = lambda u, v, a: Vector((a, u, v) if axis == 'X' else (u, a, v)) * MM
+    P = lambda u, v, a: Vector({'X': (a, u, v), 'Y': (u, a, v), 'Z': (u, v, a)}[axis]) * MM
     r0 = [bm.verts.new(P(u, v, a0)) for u, v in poly]
     r1 = [bm.verts.new(P(u, v, a1)) for u, v in poly]
     for tri in tessellate_polygon([[Vector((u, v, 0)) for u, v in poly]]):
@@ -307,6 +313,77 @@ def chamfer(o, w=None):
     o.modifiers.clear(); old_me = o.data; o.data = new; new.name = o.name; D.meshes.remove(old_me)
 
 
+def soften(poly, t, tmap=None, min_deg=12.0, n=8):
+    """Raccorda gli angoli del poligono (>= min_deg) con curve morbide di lunghezza t per lato.
+    tmap: {indice vertice: t} per gli angoli funzionali da tenere quasi vivi."""
+    P = [Vector(p) for p in poly]; N = len(P)
+    seg = [(P[(i + 1) % N] - P[i]).length for i in range(N)]
+    s_ = [0.0]
+    for i in range(N - 1):
+        s_.append(s_[-1] + seg[i])
+    L = s_[-1] + seg[-1]
+
+    def at(x):
+        x %= L
+        for i in range(N):
+            if x <= s_[i] + seg[i] or i == N - 1:
+                f = (x - s_[i]) / seg[i] if seg[i] > 0 else 0.0
+                return P[i].lerp(P[(i + 1) % N], min(max(f, 0.0), 1.0))
+    corners = []
+    for i in range(N):
+        a, b = P[i] - P[i - 1], P[(i + 1) % N] - P[i]
+        if a.length > 1e-9 and b.length > 1e-9 and math.degrees(a.angle(b)) >= min_deg:
+            corners.append(i)
+    K = len(corners)
+    zones = []
+    for j, i in enumerate(corners):
+        tp = (s_[i] - s_[corners[j - 1]]) % L if K > 1 else L
+        tn = (s_[corners[(j + 1) % K]] - s_[i]) % L if K > 1 else L
+        ti = min((tmap or {}).get(i, t), 0.45 * tp, 0.45 * tn)
+        if ti > 1e-6:
+            zones.append((s_[i] - ti, s_[i] + ti, i))
+
+    def inside(x):
+        return any(1e-9 < (x - a) % L < (b - a) - 1e-9 for a, b, _ in zones)
+    items = [(s_[i] % L, [P[i]]) for i in range(N) if not inside(s_[i])]
+    for a, b, i in zones:
+        p0, p1, p2 = at(a), P[i], at(b)
+        items.append((a % L, [(1 - u) ** 2 * p0 + 2 * (1 - u) * u * p1 + u * u * p2
+                              for u in (k / n for k in range(n + 1))]))
+    items.sort(key=lambda it: it[0])
+    out = []
+    for _, ps in items:
+        for p in ps:
+            if not out or (p - out[-1]).length > 1e-4:
+                out.append(p)
+    if (out[0] - out[-1]).length <= 1e-4:
+        out.pop()
+    return [(p.x, p.y) for p in out]
+
+
+def rrect(x0, x1, y0, y1, z0, z1, t):
+    """Piastra a pianta rettangolare con angoli raccordati."""
+    return prism(soften([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], t), 'Z', z0, z1)
+
+
+def fillet(o, r, seg=5, floor=None, ang=30.0):
+    """Raccordo tondo su tutti gli spigoli vivi (convessi e concavi), applicato.
+    Gli spigoli appoggiati al piano floor (faccia sul piatto di stampa) prendono solo 0.2 r."""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    lay = bm.edges.layers.float.get('bevel_weight_edge') or bm.edges.layers.float.new('bevel_weight_edge')
+    for e in bm.edges:
+        w = 1.0 if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(ang) else 0.0
+        if w and floor is not None and all(abs(v.co.z / MM - floor) < 0.01 for v in e.verts):
+            w = 0.2
+        e[lay] = w
+    bm.to_mesh(o.data); bm.free()
+    bv = o.modifiers.new('Raccordo', 'BEVEL'); bv.width = r * MM; bv.segments = seg
+    bv.limit_method = 'WEIGHT'; bv.profile = 0.5; bv.use_clamp_overlap = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    new = D.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg)
+    o.modifiers.clear(); old_me = o.data; o.data = new; new.name = o.name; D.meshes.remove(old_me)
+
+
 def arm_grooves():
     out = []
     for pts, z0, z1, sd in ARM_GROOVE:
@@ -335,7 +412,7 @@ def arm_windows():
         for side in (True, False):
             w = clip(reg, a, b, side, ARM_RIB / 2)
             if len(w) >= 3:
-                wins.append(prism(w, 'X', -30, 30))
+                wins.append(prism(soften(w, ARM_WIN_R), 'X', -30, 30))
     return wins
 
 
@@ -345,11 +422,14 @@ if not D.objects.get('Fre_Braccio_originale') and D.objects.get('Fre_Braccio'):
     arch = coll('Archivio'); arch.objects.link(old); arch.hide_viewport = True; arch.hide_render = True
 for n in ('CUT_Fre_ForoPerno', 'CUT_Fre_ForoM5'):
     remove(n)
-arm = put('Fre_Braccio', prism(ARM_FRONT + ARM_BACK, 'X', -25, 25), 'Freno', C_FRE)
-apply_bool(arm, [cyl('X', (PY, PZ), ARM_HUB_R, -25, 25, 24)], 'UNION')
+# profili raccordati; restano quasi vivi solo gli angoli in cima, a filo del supporto (indici 7-8 e 6-7)
+arm = put('Fre_Braccio', prism(soften(ARM_FRONT + ARM_BACK, ARM_SOFT, {7: 1.5, 8: 1.5}), 'X', -25, 25), 'Freno', C_FRE)
+apply_bool(arm, [cyl('X', (PY, PZ), ARM_HUB_R, -25, 25, 48)], 'UNION')
 hw = [(x, z) for z, x in ARM_HW] + [(-x, z) for z, x in reversed(ARM_HW)]
-apply_bool(arm, [prism(hw, 'Y', 0, 100)], 'INTERSECT')
-apply_bool(arm, arm_windows() + arm_grooves() + [
+apply_bool(arm, [prism(soften(hw, ARM_SOFT, {6: 1.5, 7: 1.5}), 'Y', 0, 100)], 'INTERSECT')
+apply_bool(arm, arm_windows(), 'DIFFERENCE')
+fillet(arm, ARM_FILLET)
+apply_bool(arm, [
     box(-11.1, 11.1, 20, 80, -36, -15),                                   # forcella per il tenone (22.2)
     cyl('X', PERNO_BR, M8_HOLE, -35, 35, 32),                              # perno M8 delle molle
     cyl('X', (PY, PZ), M8_HOLE, -30, 30, 32),                       # perno M8
@@ -403,36 +483,41 @@ for s, nm in ((1, 'DX'), (-1, 'SX')):
     lip = sorted(((b0 - 2.5) * s, (b0 + 0.5) * s))
     printed(f'Base_Spalla_{nm}', 'Base', C_BASE,
             box(xs[0], xs[1], PY - 16, PY + 16, PT, PZ),
-            union=[cyl('X', (PY, PZ), 16, xs[0], xs[1], 64), box(xf[0], xf[1], PY - 30, PY + 30, PT, PT + 5)],
+            union=[cyl('X', (PY, PZ), 16, xs[0], xs[1], 64), rrect(xf[0], xf[1], PY - 30, PY + 30, PT, PT + 5, 5)],
+            r=3.0, floor=PT,
             cut=[cyl('X', (PY, PZ), SEAT / 2, seat[0], seat[1], 64),
                  cyl('X', (PY, PZ), 8, lip[0], lip[1], 48),
                  hole_wood((b0 + 3) * s, PY - 23), hole_wood((b0 + 3) * s, PY + 23)])
 
 printed('Base_SupportoPot_Freno', 'Base', C_BASE,
         box(*sorted(FC['wall']), PY - 16, PY + 16, PT, PZ),
-        union=[cyl('X', (PY, PZ), 16, *sorted(FC['wall']), 64), box(FC['wall'][0], -48, PY - 16, PY + 16, PT, PT + 5)],
+        union=[cyl('X', (PY, PZ), 16, *sorted(FC['wall']), 64), rrect(FC['wall'][0], -48, PY - 16, PY + 16, PT, PT + 5, 5)],
+        r=1.5, floor=PT,
         cut=[cyl('X', (PY, PZ), (7 + TOL) / 2, FC['mount'] - 1, FC['wall'][0] + 1, 32),   # boccola M7
              hole_wood(-56.5, PY - 10), hole_wood(-56.5, PY + 10)])
 
 printed('Base_FinecorsaFreno', 'Base', C_BASE,                         # battuta a FRENO_CORSA
-        box(-12, 12, POST_Y, POST_Y + 10, PT, S_Z + 9),
-        union=[cyl('Y', (0, S_Z), STOP_R, POST_Y - BOSS_L, POST_Y + 1, 48),
-               box(-12, 12, POST_Y - 14, POST_Y + 16, PT, PT + 5)],
+        prism(soften([(POST_Y, PT), (POST_Y + 10, PT), (POST_Y + 10, S_Z + 9), (POST_Y, S_Z + 9)], 4.0), 'X', -12, 12),
+        union=[rrect(-12, 12, POST_Y - 14, POST_Y + 16, PT, PT + 5, 6)],
+        r=3.0, floor=PT,
+        post=[cyl('Y', (0, S_Z), STOP_R, POST_Y - BOSS_L, POST_Y + 1, 48)],
         cut=[hole_wood(-7, POST_Y - 8), hole_wood(7, POST_Y - 8),
              hole_wood(-7, POST_Y + 11), hole_wood(7, POST_Y + 11)])
 
 ay, az = ANCORA
 printed('Base_AncoraMolle', 'Base', C_BASE,                           # ancoraggio delle molle di ritorno
-        prism([(ay - 14, PT), (ay + 12, PT), (ay + 8, az + 9), (ay - 8, az + 9)], 'X', -17, 17),
-        union=[box(-32, 32, ay - 14, ay + 12, PT, PT + 5)],
+        prism(soften([(ay - 14, PT), (ay + 12, PT), (ay + 8, az + 9), (ay - 8, az + 9)], 6.0), 'X', -17, 17),
+        union=[rrect(-32, 32, ay - 14, ay + 12, PT, PT + 5, 8)],
+        r=3.0, floor=PT,
         cut=[cyl('X', ANCORA, M8_HOLE, -35, 35, 32),
              hole_wood(-27, ay - 8), hole_wood(27, ay - 8), hole_wood(-27, ay + 5), hole_wood(27, ay + 5)])
 
 back_y = min(tree.ray_cast(Vector((x * MM, -0.3, z * MM)), Vector((0, 1, 0)))[0].y
              for x in (-10, 0, 10) for z in (-150, -140, -130, -126)) / MM
 printed('Base_FermoRiposo', 'Base', C_BASE,
-        box(-12, 12, 15, back_y - 0.1, PT, -125),
-        union=[box(-20, 20, 15, back_y - 0.1, PT, PT + 5)],
+        prism(soften([(15, PT), (back_y - 0.1, PT), (back_y - 0.1, -125), (15, -125)], 4.0, {1: 0.5}), 'X', -12, 12),
+        union=[rrect(-20, 20, 15, back_y - 0.1, PT, PT + 5, 5)],
+        r=2.0, floor=PT,
         cut=[hole_wood(-16, 22.5), hole_wood(16, 22.5)])
 
 # ------------------------------------------------------------------ 3. FRENO
@@ -499,11 +584,12 @@ def radial_bar(phi, r0, r1, w):
 def wall_windows():
     """Finestre a traliccio passanti sulle pareti alte della gabbia (y 86..103)."""
     reg = [(86, -9), (103, -9), (103, 11), (86, 11)]
-    return [prism(clip(reg, (86, -9), (103, 11), keep, ARM_RIB / 2), 'X', -20, 20) for keep in (True, False)]
+    return [prism(soften(clip(reg, (86, -9), (103, 11), keep, ARM_RIB / 2), 3.0), 'X', -20, 20) for keep in (True, False)]
 
 
-sup = put('Acc_Supporto', prism(SUP_SIDE, 'X', -20, 20), 'Acceleratore', C_ACC)
-apply_bool(sup, [prism(SUP_FRONT, 'Y', 20, SUP_END + 5)], 'INTERSECT')
+sup = put('Acc_Supporto', prism(soften(SUP_SIDE, 6.0, {7: 1.5}), 'X', -20, 20), 'Acceleratore', C_ACC)
+apply_bool(sup, [prism(soften(SUP_FRONT, 6.0, {0: 1.5, 5: 1.5}), 'Y', 20, SUP_END + 5)], 'INTERSECT')
+fillet(sup, 2.5)
 apply_bool(sup, [box(-(22.2 - TOL) / 2, (22.2 - TOL) / 2, 41, 66, -35.5, SUP_BOT + 0.5)], 'UNION')   # tenone
 apply_bool(sup, wall_windows() + [
     box(-13, 13, 70.5, AC_['wall'][0], FONDO_Z, 40),                                   # gabbia posteriore (aperta sopra)
@@ -522,7 +608,7 @@ rk = (AZ - FONDO_Z + 1) / math.cos(math.radians(CHIAVE_W / 2))
 chiave = arc(CHIAVE_R, -CHIAVE_W / 2, CHIAVE_W / 2, 12) + [polar(CHIAVE_W / 2, rk), polar(-CHIAVE_W / 2, rk)]
 apply_bool(sup, [prism(chiave, 'Y', TAM_CAVA[0] + 0.8, TAM_CAVA[1] - 0.8),
                  cyl('Z', FUNGO, 2.2, FONDO_Z - 0.5, -7.6, 24), cyl('Z', FUNGO, 3.2, -7.6, -6.0, 24)], 'UNION')
-chamfer(sup)
+chamfer(sup, 0.6)
 
 # vite M5x40 che blocca il tenone del supporto nella forcella del braccio: testa DX, rondella + dado autobloccante SX
 put('Fre_ViteBlocco', merge(hexnut('X', (M5_Y, M5_Z), 8, 0.5, 16, 19.5), cyl('X', (M5_Y, M5_Z), 2.5, -24, 16, 24),
