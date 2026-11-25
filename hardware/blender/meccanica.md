@@ -59,7 +59,7 @@ Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generat
 - **Profili raccordati:** le sagome sono poligoni con gli angoli sostituiti da curve (`soften`). Restano quasi vivi solo
   gli angoli funzionali, per esempio la cima del braccio a filo del supporto.
 - **Raccordi tondi** (`fillet`, 5 segmenti) su tutti gli spigoli esterni, convessi e concavi, applicati **prima** dei
-  tagli funzionali. Sedi dei cuscinetti, fori, forcella, battute e perno di finecorsa restano quindi precisi. Sugli spigoli
+  tagli funzionali. Sedi dei cuscinetti, fori, forcella, battute e tasche dei pad restano quindi precisi. Sugli spigoli
   che appoggiano sul piatto di stampa il raccordo è ridotto a un quinto, per non creare sbalzi.
 - **Alleggerimenti ad asola** con angoli tondi al posto delle finestre triangolari.
 
