@@ -20,7 +20,7 @@
 - 2 × Molla a trazione con ganci per M8, Ø est. 12–13 mm, L0 48 mm, allungamento ≥ 22 mm
 - 3 × Elastico in gomma Ø 10–15 mm (o O-ring NBR 10×1,5)
 - 16 × Vite da legno 4×16
-- 1 × Multistrato 18 mm, 134×150 mm
+- 1 × Multistrato 18 mm, 134×148 mm
 
 ## Da stampare
 - Fre_Braccio

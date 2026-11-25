@@ -18,9 +18,9 @@ D = bpy.data
 MM = 0.001
 
 # ------------------------------------------------------------------ parametri (mm)
-PY, PZ = 53.5, -159.6          # asse perno freno (parallelo a X)
+PY, PZ = 53.5, -106.1          # asse perno freno (parallelo a X): braccio alto 99.4 (mozzo r14 -> forcella z -20.7)
 AX, AZ = 0.0, 4.3              # asse acceleratore (parallelo a Y)
-PT = -189.6                    # faccia superiore del multistrato
+PT = PZ - 30.0                 # faccia superiore del multistrato
 PLY = 18.0                     # spessore multistrato
 TOL = 0.75                     # gioco sui fori (diametro)
 SEAT = 22.15                   # sede cuscinetto 608 (forzamento leggero)
@@ -30,7 +30,7 @@ S_Z = PZ + 40.0                # quota asse molla freno (40 mm sopra il perno)
 # ritorno freno: due molle a TRAZIONE dietro il braccio (lato utente), tirano il braccio verso l'utente
 MOLLA_X = (-27.5, 27.5)        # molle ai lati del braccio, agganciate alle estremita' dei perni
 MOLLA_R = 6.25                 # molla OD12.5 (ganci per perno M8)
-PERNO_BR = (40.0, -132.0)      # (y, z) perno M8 sul braccio, zona piena sopra il mozzo
+PERNO_BR = (40.0, PZ + 27.6)   # (y, z) perno M8 sul braccio, zona piena sopra il mozzo
 FRE_BRG = 23.0                 # faccia interna dei cuscinetti del freno (|x|)
 M8_HOLE = (8 + TOL) / 2
 MOLLA_L_RIPOSO = 52.0          # lunghezza gancio-gancio a riposo (molla L0 48 -> 4 mm di precarico)
@@ -249,14 +249,14 @@ if D.objects.get('Acc_DadoAnteriore') and not D.objects.get('Acc_TestaVite'):
 # ------------------------------------------------------------------ 0b. BRACCIO FRENO (hard surface, alleggerito)
 # Profilo laterale (y, z) e semilarghezza frontale (z, x) in mm, braccio a riposo.
 # Vincoli: mozzo sul perno (larghezza 40 = tra i distanziali), forcella per il tenone (22.2) con foro M5,
-# piano verticale per la molla attorno a S_Z, battuta posteriore sul fermo (z -150..-126).
-ARM_FRONT = [(67.5, -160), (68.5, -140), (68.5, -106), (65, -96), (63, -75), (64.5, -55), (69, -40), (69, -20.7)]
-ARM_BACK = [(38, -20.7), (38, -40), (42, -55), (41, -75), (38, -96), (31, -120), (30.5, -126), (30.5, -150), (36, -160)]
-ARM_HW = [(-180, 20), (-142, 20), (-112, 15), (-80, 13), (-48, 13), (-38, 16), (-20.7, 16)]
+# piano verticale per la molla attorno a S_Z, battuta posteriore sul fermo (z PZ+9.6..PZ+33.6).
+ARM_FRONT = [(67.5, PZ), (68.5, PZ + 20), (66, -64), (69, -42), (69, -20.7)]
+ARM_BACK = [(38, -20.7), (38, -40), (40, -50), (31, PZ + 39), (30.5, PZ + 33.6), (30.5, PZ + 9.6), (36, PZ)]
+ARM_HW = [(PZ - 20, 20), (PZ + 18, 20), (-68, 14), (-50, 13), (-38, 16), (-20.7, 16)]
 ARM_HUB_R = 14.0
 ARM_WALL, ARM_RIB = 5.0, 4.0           # spessore cornice e diagonali del traliccio
-ARM_WIN = [(-122, -111, +1), (-106, -79, -1), (-74, -48, +1)]   # finestre: z0, z1, verso della diagonale
-ARM_GROOVE = [(ARM_BACK, -118, -46, +1), (ARM_FRONT, -100, -46, -1)]   # scanalature: profilo, z0, z1, lato
+ARM_WIN = [(PZ + 38, -45, +1)]   # finestre: z0, z1, verso della diagonale
+ARM_GROOVE = [(ARM_BACK, PZ + 36, -44, +1), (ARM_FRONT, PZ + 18, -44, -1)]   # scanalature: profilo, z0, z1, lato
 ARM_CHAMFER = 0.6                     # smusso dei soli tagli funzionali
 ARM_SOFT, ARM_WIN_R, ARM_FILLET = 12.0, 5.0, 2.5   # raccordi del profilo, delle asole, degli spigoli
 C_FRE = (0.78, 0.50, 0.70, 1)
@@ -423,10 +423,10 @@ if not D.objects.get('Fre_Braccio_originale') and D.objects.get('Fre_Braccio'):
 for n in ('CUT_Fre_ForoPerno', 'CUT_Fre_ForoM5'):
     remove(n)
 # profili raccordati; restano quasi vivi solo gli angoli in cima, a filo del supporto (indici 7-8 e 6-7)
-arm = put('Fre_Braccio', prism(soften(ARM_FRONT + ARM_BACK, ARM_SOFT, {7: 1.5, 8: 1.5}), 'X', -25, 25), 'Freno', C_FRE)
+arm = put('Fre_Braccio', prism(soften(ARM_FRONT + ARM_BACK, ARM_SOFT, {len(ARM_FRONT) - 1: 1.5, len(ARM_FRONT): 1.5}), 'X', -25, 25), 'Freno', C_FRE)
 apply_bool(arm, [cyl('X', (PY, PZ), ARM_HUB_R, -25, 25, 48)], 'UNION')
 hw = [(x, z) for z, x in ARM_HW] + [(-x, z) for z, x in reversed(ARM_HW)]
-apply_bool(arm, [prism(soften(hw, ARM_SOFT, {6: 1.5, 7: 1.5}), 'Y', 0, 100)], 'INTERSECT')
+apply_bool(arm, [prism(soften(hw, ARM_SOFT, {len(ARM_HW) - 1: 1.5, len(ARM_HW): 1.5}), 'Y', 0, 100)], 'INTERSECT')
 apply_bool(arm, arm_windows(), 'DIFFERENCE')
 fillet(arm, ARM_FILLET)
 apply_bool(arm, [
@@ -513,9 +513,9 @@ printed('Base_AncoraMolle', 'Base', C_BASE,                           # ancoragg
              hole_wood(-27, ay - 8), hole_wood(27, ay - 8), hole_wood(-27, ay + 5), hole_wood(27, ay + 5)])
 
 back_y = min(tree.ray_cast(Vector((x * MM, -0.3, z * MM)), Vector((0, 1, 0)))[0].y
-             for x in (-10, 0, 10) for z in (-150, -140, -130, -126)) / MM
+             for x in (-10, 0, 10) for z in (PZ + 9.6, PZ + 19.6, PZ + 29.6, PZ + 33.6)) / MM
 printed('Base_FermoRiposo', 'Base', C_BASE,
-        prism(soften([(15, PT), (back_y - 0.1, PT), (back_y - 0.1, -125), (15, -125)], 4.0, {1: 0.5}), 'X', -12, 12),
+        prism(soften([(15, PT), (back_y - 0.1, PT), (back_y - 0.1, PZ + 34.6), (15, PZ + 34.6)], 4.0, {1: 0.5}), 'X', -12, 12),
         union=[rrect(-20, 20, 15, back_y - 0.1, PT, PT + 5, 5)],
         r=2.0, floor=PT,
         cut=[hole_wood(-16, 22.5), hole_wood(16, 22.5)])

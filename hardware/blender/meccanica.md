@@ -58,16 +58,18 @@ Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generat
 
 | Parte | Raccordo | Volume |
 |---|---|---|
-| `Fre_Braccio` | profilo 12, asole 5, spigoli 2,5 | 109,9 cm³ |
+| `Fre_Braccio` | profilo 12, asole 5, spigoli 2,5 | 80,9 cm³ |
 | `Acc_Supporto` | profilo 6, spigoli 2,5 | 50,3 cm³ |
-| `Base_Spalla_DX/SX`, `Base_FinecorsaFreno`, `Base_AncoraMolle` | spigoli 3, piedi tondi | 11,1 / 21,6 / 32,2 cm³ |
+| `Base_Spalla_DX/SX`, `Base_FinecorsaFreno`, `Base_AncoraMolle` | spigoli 3, piedi tondi | 11,1 / 22,2 / 32,2 cm³ |
 | `Base_FermoRiposo` | spigoli 2 | 24,7 cm³ |
 | `Base_SupportoPot_Freno` | spigoli 1,5 (parete da 4 mm) | 7,3 cm³ |
 
 ## Braccio del freno
 `Fre_Braccio` è l'intersezione di un profilo laterale affusolato (`ARM_FRONT`/`ARM_BACK`) e di uno frontale (`ARM_HW`):
-40 mm al perno, 26 al punto vita, 32 in cima a filo del blocco acceleratore. Ha un traliccio a tre campate di asole
-passanti. Restano fissi: mozzo e foro del perno, forcella da 22,2 per il tenone con la vite M5, foro del perno delle molle
+40 mm al perno, 26 al punto vita, 32 in cima a filo del blocco acceleratore. È alto **99,4 mm** (limite 100): dal fondo
+del mozzo (r 14 attorno al perno, z −106,1) alla forcella (z −20,7). Il gruppo acceleratore resta dov'era; perno e base sono
+saliti di 53,5 mm e tutte le quote basse (battuta di riposo, perno delle molle, finecorsa) seguono il perno, quindi coppie e
+corse non cambiano. Ha una campata di asole passanti con diagonale. Restano fissi: mozzo e foro del perno, forcella da 22,2 per il tenone con la vite M5, foro del perno delle molle
 e battuta posteriore sul fermo. Il braccio originale è conservato nella collezione nascosta `Archivio`.
 
 ## Supporto dell'acceleratore
@@ -99,7 +101,7 @@ nuovo. Non servono attrezzi.
 | 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 12–13 mm, L0 gancio-gancio 48 mm, **allungamento ammesso ≥ 22 mm** (in uso arrivano a +19,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
 | 16 | Viti da legno 4×16 |
-| 1 | Multistrato 18 mm, 134×150 mm |
+| 1 | Multistrato 18 mm, 134×148 mm |
 
 ## Parti da stampare
 `Base_Spalla_DX`, `Base_Spalla_SX`, `Base_SupportoPot_Freno`, `Base_FinecorsaFreno`, `Base_AncoraMolle`, `Base_FermoRiposo`,
