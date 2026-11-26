@@ -41,8 +41,8 @@ OK = {frozenset(p) for p in [
     ('Acc_Distanziale_B', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
     ('Acc_Tamburo', 'Acc_Elastico'), ('Acc_Tamburo', 'Acc_Supporto')]}
 OK_BARRA = {frozenset(p) for p in [('Acc_Barra', 'Acc_PernoBarra'), ('Acc_Torretta', 'Acc_PernoBarra'),
-                                   ('Acc_Torretta', 'Acc_Bottone'), ('Acc_Torretta', 'Acc_VitePiede')]}
-# cerniera, viti avvitate nella torretta, bottone a scatto
+                                   ('Acc_Torretta', 'Acc_Bottone'), ('Acc_Torretta', 'Fre_ViteBlocco')]}
+# cerniera, vite avvitata nella torretta, bottone a scatto, vite del tenone (testa e rondella sulle gambe)
 
 
 def trees():
@@ -150,9 +150,9 @@ OK_FIX = {frozenset(p) for p in [('Base_Culla', 'Base_PadRiposo'), ('Base_Culla'
 for x, y in itertools.combinations(FIX, 2):
     if frozenset((x, y)) not in OK_FIX and T[x].overlap(T[y]):
         problems += 1; print(f"parti fisse sovrapposte: {x} x {y}")
-# torretta e vite del piede: appoggiate al supporto con gioco, non devono toccare nulla tranne le loro viti
+# torretta: appoggiata al supporto con gioco, non deve toccare nulla tranne le sue viti e il bottone
 T = trees()
-for x in ('Acc_Torretta', 'Acc_VitePiede'):
+for x in ('Acc_Torretta',):
     tocca = sorted(n for n in ALL if n != x and frozenset((x, n)) not in OK_BARRA and T[x].overlap(T[n]))
     problems += len(tocca)
     print(f"{x}: " + ("libera" if not tocca else "tocca " + ", ".join(tocca)))

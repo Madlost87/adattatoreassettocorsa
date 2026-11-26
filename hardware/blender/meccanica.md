@@ -70,7 +70,7 @@ viti da legno → 4,75), stesso gioco sul tenone nella forcella. Le sedi dei 608
 non un gioco, e con +0,75 il cuscinetto girerebbe nella sede.
 
 **Viteria unificata:** tutte le viti grosse sono M8×80 parzialmente filettate (perno freno, albero acceleratore,
-due perni delle molle), con dadi autobloccanti M8 uguali. Restano quattro M5×40 uguali (blocco acceleratore, tendimolla, cerniera della barra e piede della torretta), i grani M3×5
+due perni delle molle), con dadi autobloccanti M8 uguali. Restano due M5×40 uguali (tendimolla e cerniera della barra sul dorso) e una M5×50 (blocco acceleratore + torretta), i grani M3×5
 e le viti da legno 4×16.
 
 ## Stile delle parti stampate (organico)
@@ -86,7 +86,7 @@ Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generat
 |---|---|---|
 | `Fre_Braccio` | profilo 12, asole 5, spigoli 2,5 | 80,9 cm³ |
 | `Acc_Supporto` | profilo 6, spigoli 2,5 | 50,3 cm³ |
-| `Acc_Torretta` | profilo 5, spigoli 2 | 16,1 cm³ |
+| `Acc_Torretta` | profilo 5, spigoli 2 | 18,1 cm³ |
 | `Acc_Barra` | collo 6, spigoli 2 | 18,7 cm³ |
 | `Base_Culla` | spigoli 3, piede tondo | 129,4 cm³ |
 | `Base_AncoraMolle` | spigoli 3, piede tondo | 32,2 cm³ |
@@ -128,14 +128,13 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
   l'aggancio a scatto. Il bottone è orizzontale, con il pulsante verso l'utente, e il corpo con il microswitch sporge
   sopra il tetto del supporto. Tutta la torretta sta dietro y 26, quindi la manopola non la raggiunge mai.
 - **Fissaggio senza forare il supporto** (gioco 0,2 mm ovunque):
-  - una suola appoggia sul tetto, e un dentino scende nella finestra superiore del vano, già aperta. Il dentino tiene
-    la posizione avanti/indietro e laterale;
-  - le gambe scendono lungo i fianchi, e sotto il naso inclinato del supporto le attraversa una vite M5×40
-    (`Acc_VitePiede`), infilata da SX e avvitata nella gamba DX (foro da 4,2 mm da filettare). La vite sta a 0,35 mm
-    dallo scivolo. Se la torretta viene tirata in su, la vite preme sullo scivolo, che spinge il dentino contro la
-    faccia anteriore della finestra: si blocca da sola;
-  - montaggio: si appoggia la torretta dall'alto, si infila la vite del piede, poi si monta la leva con la sua vite.
-    Le finestre laterali del vano restano libere per cambiare l'elastico.
+  - le guance scendono lungo i fianchi fino alla vite che blocca il tenone del supporto nella forcella del braccio
+    (`Fre_ViteBlocco`, ora **M5×50**). La stessa vite stringe insieme braccio, supporto e torretta;
+  - una suola appoggia sul tetto, e un dentino scende nella finestra superiore del vano, già aperta. Così la
+    torretta non può ruotare attorno alla vite;
+  - montaggio: si appoggia la torretta dall'alto, si infila la M5×50 da destra attraverso gamba, braccio, tenone,
+    braccio e gamba, poi rondella e dado autobloccante. Infine si monta la leva con la sua vite;
+  - le gambe stanno dietro y 47, quindi dalle finestre laterali del vano si raggiunge ancora l'elastico.
 - **Leva:** la barra è il braccio di una leva incernierata fra le guance (vite M5×40 dal lato SX, avvitata nel foro da
   4,2 mm della guancia DX, da filettare). Dietro la cerniera una costola tonda preme il centro del pulsante. Rapporto circa
   2,6:1: il bottone scatta alzando la barra di circa 5 mm.
@@ -148,7 +147,7 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 - **Altezza:** è stimata, perché dipende dalla mano. Se la barra è troppo alta o troppo bassa si cambia `BAR_R` (e,
   se serve, `BAR_Y`) e si ristampa solo `Acc_Barra`.
 - La leva viaggia con tutto il gruppo acceleratore sul braccio del freno: frenando, barra e mano restano allineate.
-- `check_meccanica.py` verifica che torretta e vite del piede non tocchino il supporto, che la barra sia libera a
+- `check_meccanica.py` verifica che la torretta non tocchi supporto e braccio, che la barra sia libera a
   riposo, che a fine corsa tocchi solo il bottone e le battute,
   e a che angolo la manopola la urterebbe (52°, oltre la corsa di 40°).
 
@@ -161,9 +160,9 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 | 3 | Rondelle M8 |
 | 4 | Grani M3×5 (fissano i manicotti) |
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
-| 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Fre_ViteBlocco`: fissa il tenone del blocco acceleratore nella forcella in cima al braccio) |
+| 1 | Vite **M5×50** + dado autobloccante M5 + rondella M5 (`Fre_ViteBlocco`: fissa il tenone del blocco acceleratore nella forcella in cima al braccio, e con lui le gambe della torretta del bottone) |
 | 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Base_ViteTensione`: tendimolla) |
-| 2 | Viti M5×40 (`Acc_PernoBarra`: cerniera della barra; `Acc_VitePiede`: fissa la torretta sotto il naso del supporto). Si avvitano nella torretta, senza dado |
+| 1 | Vite M5×40 (`Acc_PernoBarra`: cerniera della barra, avvitata nella guancia DX della torretta, senza dado) |
 | 1 | Bottone arcade Sanwa OBSF-30 (o compatibile Ø30 a scatto, pannello 3 mm) |
 | 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 13 mm, L0 gancio-gancio 48 mm, **rigidità 5 N/mm**, **carico massimo ≥ 125 N**, **allungamento ammesso ≥ 25 mm** (con il tendimolla al massimo arrivano a +24,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |

@@ -14,7 +14,8 @@
 - 4 × Vite M8×80 testa esagonale parzialmente filettata (DIN 931, 8.8)
 - 4 × Dado M8 autobloccante
 - 3 × Rondella M8
-- 4 × Vite M5×40
+- 2 × Vite M5×40
+- 1 × Vite M5×50
 - 2 × Dado M5 autobloccante
 - 2 × Rondella M5
 - 4 × Grano M3×5
