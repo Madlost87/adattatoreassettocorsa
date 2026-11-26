@@ -121,6 +121,33 @@ def rot_about(bm, axis, center_mm, deg):
     return bm
 
 
+def frustum(axis, sec0, a0, sec1, a1):
+    """Tronco fra due rettangoli (u0, u1, v0, v1) perpendicolari ad axis, alle quote a0 e a1 (stessi (u,v) di prism)."""
+    bm = bmesh.new()
+    P = lambda u, v, a: Vector({'X': (a, u, v), 'Y': (u, a, v), 'Z': (u, v, a)}[axis]) * MM
+    rings = [[bm.verts.new(P(u, v, a)) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+             for (u0, u1, v0, v1), a in ((sec0, a0), (sec1, a1))]
+    bm.faces.new(rings[0]); bm.faces.new(rings[1])
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((rings[0][i], rings[0][j], rings[1][j], rings[1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def cone(axis, c, r0, r1, a0, a1, seg=48):
+    """Tronco di cono: raggio r0 alla quota a0, r1 alla quota a1."""
+    bm = bmesh.new()
+    q0 = [bm.verts.new(p) for p in _ring(axis, c, r0, a0, seg)]
+    q1 = [bm.verts.new(p) for p in _ring(axis, c, r1, a1, seg)]
+    bm.faces.new(q0); bm.faces.new(q1)
+    for i in range(seg):
+        j = (i + 1) % seg
+        bm.faces.new((q0[i], q0[j], q1[j], q1[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
 def merge(*bms):
     out = bmesh.new()
     for b in bms:
@@ -171,17 +198,18 @@ def apply_bool(o, bms, op, solver='EXACT'):
         me = t.data; D.objects.remove(t); D.meshes.remove(me)
 
 
-def printed(name, coll_name, color, body, union=(), cut=(), r=None, floor=None, post=()):
-    """Parte stampata: corpo + unioni -> raccordo organico r (facoltativo) -> unioni funzionali post -> tagli."""
+def printed(name, coll_name, color, body, union=(), cut=(), r=None, floor=None, post=(), solver='EXACT'):
+    """Parte stampata: corpo + unioni -> raccordo organico r (facoltativo) -> unioni funzionali post -> tagli.
+    solver 'MANIFOLD' per i pezzi con molte facce complanari (EXACT li puo' svuotare)."""
     o = put(name, body, coll_name, color)
     if union:
-        apply_bool(o, list(union), 'UNION')
+        apply_bool(o, list(union), 'UNION', solver)
     if r:
         fillet(o, r, floor=floor)
     if post:
-        apply_bool(o, list(post), 'UNION')
+        apply_bool(o, list(post), 'UNION', solver)
     if cut:
-        apply_bool(o, list(cut), 'DIFFERENCE')
+        apply_bool(o, list(cut), 'DIFFERENCE', solver)
     return o
 
 
@@ -261,7 +289,7 @@ ARM_BACK = [(38, -20.7), (38, -40), (40, -50), (31, PZ + 39), (30.5, PZ + 33.6),
 ARM_HW = [(PZ - 20, 20), (PZ + 18, 20), (-68, 14), (-50, 13), (-38, 16), (-20.7, 16)]
 ARM_HUB_R = 14.0
 ARM_WALL, ARM_RIB = 5.0, 4.0           # spessore cornice e diagonali del traliccio
-ARM_WIN = [(PZ + 38, -45, +1)]   # finestre: z0, z1, verso della diagonale
+ARM_WIN = [(PZ + 38, -45)]       # asole: z0, z1 (rombo a 45 gradi: si stampa capovolto senza ponti)
 ARM_GROOVE = [(ARM_BACK, PZ + 36, -44, +1), (ARM_FRONT, PZ + 18, -44, -1)]   # scanalature: profilo, z0, z1, lato
 ARM_CHAMFER = 0.6                     # smusso dei soli tagli funzionali
 ARM_SOFT, ARM_WIN_R, ARM_FILLET = 12.0, 5.0, 2.5   # raccordi del profilo, delle asole, degli spigoli
@@ -407,18 +435,17 @@ def arm_grooves():
 
 def arm_windows():
     wins = []
-    for z0, z1, dr in ARM_WIN:
+    for z0, z1 in ARM_WIN:
         zs = [z0 + (z1 - z0) * k / 12 for k in range(13)]
         reg = [(_edge_y(ARM_BACK, z) + ARM_WALL, z) for z in zs] + \
               [(_edge_y(ARM_FRONT, z) - ARM_WALL, z) for z in reversed(zs)]
-        if dr > 0:
-            a, b = (_edge_y(ARM_BACK, z0), z0), (_edge_y(ARM_FRONT, z1), z1)
-        else:
-            a, b = (_edge_y(ARM_FRONT, z0), z0), (_edge_y(ARM_BACK, z1), z1)
-        for side in (True, False):
-            w = clip(reg, a, b, side, ARM_RIB / 2)
-            if len(w) >= 3:
-                wins.append(prism(soften(w, ARM_WIN_R), 'X', -30, 30))
+        zm = (z0 + z1) / 2
+        yc = (_edge_y(ARM_BACK, zm) + _edge_y(ARM_FRONT, zm)) / 2
+        w = clip(reg, (yc, z0), (yc + 1, z0 + 1), True, 0)            # sotto e sopra: lati a 45 gradi
+        w = clip(w, (yc, z0), (yc - 1, z0 + 1), False, 0)
+        w = clip(w, (yc, z1), (yc + 1, z1 + 1), False, 0)
+        w = clip(w, (yc, z1), (yc - 1, z1 + 1), True, 0)
+        wins.append(prism(soften(w, 2.0), 'X', -30, 30))
     return wins
 
 
@@ -505,7 +532,7 @@ cuts.append(cyl('X', (PY, PZ), ARM_HUB_R + 1.5, -FRE_BRG + 0.5, FRE_BRG - 0.5, 6
 cuts += [arm_at(a, 1.03, 1.1) for a in [-1.5] + [FRENO_CORSA * k / 12 for k in range(13)] + [FRENO_CORSA + 1.5]]
 POCK_R, PAD_R = pad_parts(cul_rear, (0, -PAD_DEG / 2, -PAD_DEG), (PZ + 9, PZ + 30))
 POCK_F, PAD_F = pad_parts(cul_front, (FRENO_CORSA, FRENO_CORSA + PAD_DEG / 2, FRENO_CORSA + PAD_DEG), (PZ + 4, PZ + 22))
-printed('Base_Culla', 'Base', C_BASE, body[0], union=body[1:], r=3.0, floor=PT, cut=cuts + [POCK_R, POCK_F])
+printed('Base_Culla', 'Base', C_BASE, body[0], union=body[1:], r=3.0, floor=PT, cut=cuts + [POCK_R, POCK_F], solver='MANIFOLD')
 put('Base_PadRiposo', PAD_R, 'Base', C_PAD)
 put('Base_PadFinecorsa', PAD_F, 'Base', C_PAD)
 
@@ -522,6 +549,21 @@ NY, NZ = _tz, -_ty                                       # normale nel piano YZ,
 L2W = lambda u, w: (ANCORA[0] + u * _ty + w * NY, ANCORA[1] + u * _tz + w * NZ)
 lbox = lambda u0, u1, w0, w1, x0, x1: prism([L2W(u0, w0), L2W(u1, w0), L2W(u1, w1), L2W(u0, w1)], 'X', x0, x1)
 lrod = lambda u0, u1, w, r, seg=32: rod((0, *L2W(u0, w)), (0, *L2W(u1, w)), r, seg)
+
+
+def ltun(u0, u1, sec):
+    """Prisma lungo l'asse delle molle: sezione [(x, w), ...] fra u0 e u1."""
+    bm = prism(sec, 'Z', u0, u1)
+    for v in bm.verts:
+        x, w, u = v.co / MM
+        v.co = Vector((x, *L2W(u, w))) * MM
+    if bm.calc_volume(signed=True) < 0:                   # la mappa (x, w, u) -> mondo e' speculare
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    return bm
+
+
+TUN = [(-11, -7.5), (11, -7.5), (11, 7.5), (5, 13.5), (-5, 13.5), (-11, 7.5)]   # tunnel: fianchi del tetto a 45 gradi
+CAR = [(-10.6, -7), (10.6, -7), (10.6, 7.33), (4.83, 13.1), (-4.83, 13.1), (-10.6, 7.33)]   # carrello, 0.4 di gioco
 CAR_U = (-8.0, 11.5)                                     # carrello rispetto al perno
 WALL_U = REG_MAX + CAR_U[1] + 0.5                        # faccia interna della parete posteriore
 HEAD_U = WALL_U + 6.2                                    # sotto la testa: parete 5, gioco 0.2, rondella 1
@@ -538,14 +580,15 @@ printed('Base_AncoraMolle', 'Base', C_BASE,
         prism(soften(hull, 5.0), 'X', -17, 17),
         union=[rrect(-32, 32, HY0 - 2, HY1, PT, PT + 5, 8)],
         r=3.0, floor=PT,
-        cut=[lbox(-40, WALL_U, -7.5, 13.5, -11, 11),                             # tunnel del carrello
+        cut=[ltun(-40, WALL_U, TUN),                                              # tunnel del carrello
              lbox(REG_MIN, REG_MAX, -M8_HOLE, M8_HOLE, -20, 20),                  # asole del perno
              cyl('X', L2W(REG_MIN, 0), M8_HOLE, -20, 20, 32), cyl('X', L2W(REG_MAX, 0), M8_HOLE, -20, 20, 32),
              lrod(WALL_U - 1, WALL_U + 6, REG_WS, (5 + TOL) / 2),                 # foro della vite M5
-             hole_wood(-24, HY0 + 4), hole_wood(24, HY0 + 4), hole_wood(-24, HY1 - 6), hole_wood(24, HY1 - 6)])
+             hole_wood(-24, HY0 + 4), hole_wood(24, HY0 + 4), hole_wood(-24, HY1 - 6), hole_wood(24, HY1 - 6)],
+        solver='MANIFOLD')
 s0 = REG_S
 car = printed('Base_Carrello', 'Base', C_BASE,
-              lbox(s0 + CAR_U[0], s0 + CAR_U[1], -7, 13, -10.6, 10.6), r=1.0,
+              ltun(s0 + CAR_U[0], s0 + CAR_U[1], CAR), r=1.0,
               cut=[cyl('X', (ay, az), M8_HOLE, -12, 12, 32),
                    lrod(s0 + CAR_U[0] - 1, s0 + CAR_U[1] + 1, REG_WS, (5 + TOL) / 2),
                    lbox(s0 + 5, s0 + 10.5, REG_WS - 4.7, 14, -4.4, 4.4)])        # tasca del dado M5 (aperta sopra)
@@ -610,7 +653,7 @@ put('Fre_Molla', merge(*[rod((mx, PERNO_BR[0], PERNO_BR[1]), (mx, ay, az), MOLLA
 SUP_TOP, SUP_BOT, SUP_END = AZ + 16, -20.7, AC_['mount']
 VANO_Y = (39.0, 62.0)                     # vano aperto (dopo uno spallamento di 4 mm dietro il cuscinetto A)
 TAM_R, TAM_GOLA_R = 12.5, 9.0             # raggio tamburo e fondo gola
-TAM_GOLA = (40.3, 47.5)                   # gola dell'elastico
+TAM_GOLA = (44.3, 48.5)                   # gola dell'elastico (fianco anteriore a gradino, posteriore a 45 gradi)
 TAM_CAVA = (49.0, 61.7)                   # tratto con la cava per la chiavetta
 CHIAVE_W, CHIAVE_R = 36.0, 9.6            # larghezza angolare e raggio interno della chiavetta
 FONDO_Z = -12.0
@@ -640,14 +683,24 @@ def radial_bar(phi, r0, r1, w):
 
 def wall_windows():
     """Finestre a traliccio passanti sulle pareti alte della gabbia (y 86..103)."""
-    reg = [(86, -9), (103, -9), (103, 11), (86, 11)]
+    reg = [(86, 1), (96, -9), (103, -9), (103, 11), (96, 11)]          # punta verso l'utente: niente soffitti in stampa
     return [prism(soften(clip(reg, (86, -9), (103, 11), keep, ARM_RIB / 2), 3.0), 'X', -20, 20) for keep in (True, False)]
 
 
+# smussi del vano (verso l'utente) e della gabbia: lasciano solo gli anelli d'appoggio dei cuscinetti
+smu = put('_Smussi', cone('Y', (AX, AZ), TAM_R + 0.6, TAM_R - 3.9, VANO_Y[0] + 0.5, VANO_Y[0] - 4), 'Acceleratore', C_ACC)
+apply_bool(smu, [frustum('Y', (-12.5, 12.5, FONDO_Z, AZ), VANO_Y[0] + 0.5, (-8.5, 8.5, FONDO_Z + 4.5, AZ), VANO_Y[0] - 4),
+                 frustum('Y', (10, 20, FONDO_Z + 3, AZ + 8.5), VANO_Y[0] + 0.5, (16, 20, FONDO_Z + 9, AZ + 2.5), VANO_Y[0] - 5.5),
+                 frustum('Y', (-20, -10, FONDO_Z + 3, AZ + 8.5), VANO_Y[0] + 0.5, (-20, -16, FONDO_Z + 9, AZ + 2.5), VANO_Y[0] - 5.5),
+                 frustum('Y', (-13, 13, FONDO_Z, AZ + 18.5), 71.0, (-7.5, 7.5, FONDO_Z + 5.5, AZ + 13), 65.5)],
+           'UNION', 'MANIFOLD')
+apply_bool(smu, [cyl('Y', (AX, AZ), 11.5, VANO_Y[0] - 5, VANO_Y[0] + 1, 64),       # spallamento del cuscinetto A
+                 cyl('Y', (AX, AZ), 13.0, 63.5, 72, 64)], 'DIFFERENCE', 'MANIFOLD')  # sede del cuscinetto B
 sup = put('Acc_Supporto', prism(soften(SUP_SIDE, 6.0, {7: 1.5}), 'X', -20, 20), 'Acceleratore', C_ACC)
 apply_bool(sup, [prism(soften(SUP_FRONT, 6.0, {0: 1.5, 5: 1.5}), 'Y', 20, SUP_END + 5)], 'INTERSECT')
 fillet(sup, 2.5)
-apply_bool(sup, [box(-(22.2 - TOL) / 2, (22.2 - TOL) / 2, 41, 66, -35.5, SUP_BOT + 0.5)], 'UNION')   # tenone
+apply_bool(sup, [prism([(41, -35.5), (50.7, -35.5), (66, SUP_BOT + 0.5), (41, SUP_BOT + 0.5)], 'X',
+                       -(22.2 - TOL) / 2, (22.2 - TOL) / 2)], 'UNION')                     # tenone, testa a 45 gradi
 apply_bool(sup, wall_windows() + [
     box(-13, 13, 70.5, AC_['wall'][0], FONDO_Z, 40),                                   # gabbia posteriore (aperta sopra)
     cyl('Y', (AX, AZ), TAM_R + 0.6, *VANO_Y, 64),                                      # vano del tamburo
@@ -659,11 +712,13 @@ apply_bool(sup, wall_windows() + [
     cyl('Y', (AX, AZ), SEAT / 2, 27.5, 35, 64), cyl('Y', (AX, AZ), SEAT / 2, 63, 70.5, 64),
     cyl('Y', (AX, AZ), (7 + TOL) / 2, AC_['wall'][0] - 1, AC_['mount'] + 1, 32),
     cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -12, 12, 32),
-    box(-7, 7, 87, 102, -30, -11)], 'DIFFERENCE')                                      # finestra nel fondo gabbia
+    prism([(-7, 102), (7, 102), (7, 87), (0, 80), (-7, 87)], 'Z', -30, -11),
+    bm_of(smu)], 'DIFFERENCE')                                                         # finestra nel fondo gabbia (a punta)
+remove('_Smussi')
 # chiavetta di finecorsa (facce radiali) e fungo per l'elastico, pieni sul fondo del vano
 rk = (AZ - FONDO_Z + 1) / math.cos(math.radians(CHIAVE_W / 2))
 chiave = arc(CHIAVE_R, -CHIAVE_W / 2, CHIAVE_W / 2, 12) + [polar(CHIAVE_W / 2, rk), polar(-CHIAVE_W / 2, rk)]
-apply_bool(sup, [prism(chiave, 'Y', TAM_CAVA[0] + 0.8, TAM_CAVA[1] - 0.8),
+apply_bool(sup, [prism(chiave, 'Y', TAM_CAVA[0] + 0.8, VANO_Y[1] + 0.5),            # fino alla parete: niente sbalzo
                  cyl('Z', FUNGO, 2.2, FONDO_Z - 0.5, -7.6, 24), cyl('Z', FUNGO, 3.2, -7.6, -6.0, 24)], 'UNION')
 chamfer(sup, 0.6)
 
@@ -681,10 +736,11 @@ put('Acc_Distanziale_A', tube('Y', (AX, AZ), 6, M8_HOLE, 25.6, 28), 'Accelerator
 # tamburo fra gli anelli interni: gola per l'elastico + cava per la chiavetta (estremi a -W/2 e ACC_CORSA+W/2)
 tam = printed('Acc_Tamburo', 'Acceleratore', C_ACC,
               cyl('Y', (AX, AZ), 6, 35, 63, 48),
-              union=[cyl('Y', (AX, AZ), TAM_R, VANO_Y[0] + 0.3, TAM_GOLA[0], 64),
+              union=[cone('Y', (AX, AZ), TAM_R - (TAM_GOLA[0] - VANO_Y[0] - 0.3), TAM_R, VANO_Y[0] + 0.3, TAM_GOLA[0], 64),
                      cyl('Y', (AX, AZ), TAM_GOLA_R, TAM_GOLA[0] - 0.5, TAM_GOLA[1] + 0.5, 48),
-                     cyl('Y', (AX, AZ), TAM_R, TAM_GOLA[1], VANO_Y[1] - 0.3, 64),
-                     prism(radial_bar(NOTT_PHI, TAM_GOLA_R - 0.5, 11.5, 3.0), 'Y', TAM_GOLA[0] + 0.4, TAM_GOLA[1] - 0.4)],
+                     cone('Y', (AX, AZ), TAM_GOLA_R, TAM_R, TAM_GOLA[1], TAM_GOLA[1] + TAM_R - TAM_GOLA_R, 64),
+                     cyl('Y', (AX, AZ), TAM_R, TAM_GOLA[1] + TAM_R - TAM_GOLA_R - 0.05, VANO_Y[1] - 0.3, 64),
+                     prism(radial_bar(NOTT_PHI, TAM_GOLA_R - 0.5, 11.5, 3.0), 'Y', TAM_GOLA[0] - 0.3, TAM_GOLA[1] + 0.3)],
               cut=[cyl('Y', (AX, AZ), M8_HOLE, 34, 64, 32),
                    prism([(AX, AZ)] + arc(TAM_R + 3, -CHIAVE_W / 2, ACC_CORSA + CHIAVE_W / 2, 36), 'Y', *TAM_CAVA)])
 # il fondo della cava (r 9) resta: si ripristina il cilindro interno
@@ -716,6 +772,7 @@ BAR_Y = (-28.0, -4.0)                     # estensione della barra (sopra le noc
 BAR_PHI = (-25.0, 50.0)                   # gradi dalla verticale, + verso +X (dove va il dorso dando gas)
 BAR_STOP = 9.5                            # gradi di corsa della leva fino alle battute (pulsante premuto ~3 mm)
 C_BTN = (0.85, 0.15, 0.15, 1)
+BAR_X0 = 15.6                             # fianco sinistro della leva (x = -BAR_X0): tutto complanare, si stampa li' sopra
 
 
 def ring_sector(r0, r1, t0, t1, n=40):
@@ -730,29 +787,34 @@ def ring_sector(r0, r1, t0, t1, n=40):
 #   - suola sul tetto + dentino nella finestra superiore del vano: impediscono la rotazione attorno alla vite
 #   - le gambe stanno dietro y 47: dalle finestre laterali si raggiunge ancora l'elastico
 G = 0.2                                   # gioco fra torretta e supporto
-GUA = soften([(26, 15), (26, 50), (33, 53), (41, 70), (50.7, 70), (52.5, 32), (M5_Y + 5.5, 14), (M5_Y + 6, M5_Z),
+GUA = soften([(26, 15), (26, 50), (30, 57), (41, 70), (50.7, 70), (52.5, 32), (M5_Y + 5.5, 14), (M5_Y + 6, M5_Z),
               (M5_Y, M5_Z - 6.5), (M5_Y - 6, M5_Z), (M5_Y - 4.8, 10), (39.6, 14.1)], 5.0, {0: 1.5, 11: 1.5})
 PANNELLO = soften([(-GX - TOR_T, SUP_TOP + G), (GX + TOR_T, SUP_TOP + G), (GX + TOR_T, 70), (-GX - TOR_T, 70)], 7.0,
                   {0: 0.5, 1: 0.5})
+def tetto(y0, y1, z0, z1):
+    """Sezione (y, z) di una trave con tetto a capanna a 45 gradi: capovolta in stampa non fa ponte."""
+    return [(y0, z0), (y1, z0), (y1, z1), ((y0 + y1) / 2, z1 + (y1 - y0) / 2), (y0, z1)]
+
+
 # battute di fine corsa: la faccia posteriore delle orecchie della leva ruotata di BAR_STOP attorno alla cerniera
 _r = lambda p: (CER[0] + (p[0] - CER[0]) * math.cos(math.radians(BAR_STOP)) + (p[1] - CER[1]) * math.sin(math.radians(BAR_STOP)),
                 CER[1] - (p[0] - CER[0]) * math.sin(math.radians(BAR_STOP)) + (p[1] - CER[1]) * math.cos(math.radians(BAR_STOP)))
 ORE = (CER[0] + 0.0, 54.0, 62.0)                        # orecchie della leva: faccia posteriore y, z0, z1
-FC = [_r((ORE[0], ORE[1])), _r((ORE[0], ORE[2])), (40.5, ORE[2] + 1), (40.5, ORE[1] - 1)]
+FC_BAT = [_r((ORE[0], ORE[1])), _r((ORE[0], ORE[2])), (40.5, ORE[2] + 1), (40.5, ORE[1] - 1)]
 tor = printed('Acc_Torretta', 'Acceleratore', C_BTN,
               prism(GUA, 'X', GX, GX + TOR_T),
               union=[prism(GUA, 'X', -GX - TOR_T, -GX),
                      prism(PANNELLO, 'Y', BTN_PAN, BTN_PAN + 3),
-                     box(-GX - 0.5, GX + 0.5, 39.5, BTN_PAN + 1, SUP_TOP + G, SUP_TOP + G + 2.5),        # suola
-                     box(-GX - 0.5, GX + 0.5, 26, CER[0] - 3.2, 40, 47),                               # traversino di riposo
-                     prism(FC, 'X', 12.8, GX + 0.5), prism(FC, 'X', -GX - 0.5, -12.8)],                # battute
+                     prism(tetto(39.5, BTN_PAN + 1, SUP_TOP + G, SUP_TOP + G + 2.5), 'X', -GX - 0.5, GX + 0.5),  # suola
+                     prism(tetto(26, CER[0] - 3.2, 40, 47), 'X', -GX - 0.5, GX + 0.5),                          # traversino
+                     prism(FC_BAT, 'X', 12.8, GX + 0.5), prism(FC_BAT, 'X', -GX - 0.5, -12.8)],                # battute
               post=[box(-8.6, 8.6, 39.3, 43.5, 17.6, SUP_TOP + G + 0.5)],                              # dentino
               r=2.0,
               cut=[cyl('Y', (AX, BTN_Z), BTN_HOLE / 2, BTN_PAN - 1, BTN_PAN + 4, 64),
                    cyl('Y', (AX, BTN_Z), 17.0, BTN_PAN - 3.5, BTN_PAN, 64),                          # ghiera del bottone
                    cyl('X', CER, (5 + TOL) / 2, -GX - 5, -GX + 1, 24),                               # cerniera: passaggio (SX)
                    cyl('X', CER, 4.2 / 2, GX - 1, GX + 5, 24),                                       # cerniera: da filettare M5 (DX)
-                   cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -GX - 5, GX + 5, 24)])                     # vite del tenone
+                   cyl('X', (M5_Y, M5_Z), (5 + TOL) / 2, -GX - 5, GX + 5, 24)], solver='MANIFOLD')  # vite del tenone
 
 # leva: mozzo + costola (faccia posteriore inclinata, non tocca il pulsante a fine corsa) + orecchie di fine corsa
 #       + braccio + barra. Tutte le battute sono sulla torretta: la spinta della mano non va nel bottone.
@@ -761,15 +823,16 @@ SPINA = [(cy - 3.0, cz - 2), (cy + 0.2, cz - 2), (cy + 0.2, 52), (cy - 1.5, 62),
 COLLO = soften([(cy - 3.0, 48), (cy - 1.5, 63), (18, 64.5), (-2, 62), (BAR_Y[0] + 3, 58.5), (BAR_Y[0] + 3, 55),
                 (-2, 55.5), (18, 57.5)], 6.0)                      # braccio a collo di cigno, si assottiglia verso la barra
 barra = printed('Acc_Barra', 'Acceleratore', C_BTN,
-                cyl('X', CER, 6.5, -15.6, 15.6, 48),
-                union=[prism(SPINA, 'X', -12, 12),
-                       cyl('X', (cy - 0.8, BTN_Z), 2.0, -7, 7, 32),                               # costola sul pulsante
-                       prism(COLLO, 'X', -8, 8),                                                  # braccio
-                       prism(soften(ring_sector(BAR_R, BAR_R + BAR_T, *BAR_PHI), 2.4), 'Y', *BAR_Y)],   # barra sul dorso
+                cyl('X', CER, 6.5, -BAR_X0, BAR_X0, 48),
+                union=[prism(SPINA, 'X', -BAR_X0, 12),
+                       cyl('X', (cy - 0.8, BTN_Z), 2.0, -BAR_X0, 7, 32),                          # costola sul pulsante
+                       prism(COLLO, 'X', -BAR_X0, 8),                                             # braccio
+                       prism(clip(soften(ring_sector(BAR_R, BAR_R + BAR_T, *BAR_PHI), 2.4), (-BAR_X0, 0), (-BAR_X0, 1),
+                                  False, 0), 'Y', *BAR_Y)],                                       # barra sul dorso
                 post=[box(11.5, 15.4, cy - 3.0, ORE[0], ORE[1], ORE[2]),                          # orecchie (fuori dal
-                      box(-15.4, -11.5, cy - 3.0, ORE[0], ORE[1], ORE[2])],                       # pulsante, vive)
+                      box(-BAR_X0, -11.5, cy - 3.0, ORE[0], ORE[1], ORE[2])],                       # pulsante, vive)
                 r=2.0,
-                cut=[cyl('X', CER, (5 + TOL) / 2, -17, 17, 24)])
+                cut=[cyl('X', CER, (5 + TOL) / 2, -17, 17, 24)], solver='MANIFOLD')
 # bottone Sanwa OBSF-30 a riposo: pulsante 24, ghiera 33, corpo a scatto e microswitch dietro al pannello
 put('Acc_Bottone', merge(cyl('Y', (AX, BTN_Z), 12, BTN_PAN - 10, BTN_PAN - 3, 48),
                          cyl('Y', (AX, BTN_Z), 16.5, BTN_PAN - 3, BTN_PAN, 48),
@@ -808,4 +871,15 @@ for n in FRE_ROT:
     parent_keep(D.objects[n], fre)
 parent_keep(acc, fre)
 bpy.context.view_layer.update()
+# orientamento di stampa: direzione (nel modello a riposo) che va verso il piatto. check_meccanica.py misura le sporgenze
+STAMPA = {'Fre_Braccio': (0, 0, 1), 'Acc_Supporto': (0, 1, 0), 'Acc_Torretta': (0, 0, 1), 'Acc_Barra': (-1, 0, 0),
+          'Acc_Tamburo': (0, -1, 0), 'Acc_Giunto': (0, 1, 0), 'Fre_Giunto': (-1, 0, 0), 'Acc_Flangia': (0, 0, -1),
+          'Acc_Rondella': (0, 1, 0), 'Acc_Distanziale_A': (0, 1, 0), 'Acc_Distanziale_B': (0, 1, 0),
+          'Acc_Manopola': (-1, 0, 0), 'Base_Culla': (0, 0, -1), 'Base_AncoraMolle': (0, 0, -1),
+          'Base_Carrello': (0, -NY, -NZ), 'Base_Pomello': (0, _ty, _tz), 'Base_SupportoPot_Freno': (0, 0, -1),
+          'Base_PadRiposo': (1, 0, 0), 'Base_PadFinecorsa': (1, 0, 0)}
+for n in ('Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est', 'Fre_Distanziale_SX_est'):
+    STAMPA[n] = (1, 0, 0)
+for n, d in STAMPA.items():
+    D.objects[n]['stampa'] = [float(c) for c in d]
 print("meccanica generata")

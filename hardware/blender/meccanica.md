@@ -45,7 +45,7 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
     perno: con 100 N sulla manopola il labbro anteriore prende ~550 N, per questo è pieno e largo alla base.
   - Acceleratore: un **tamburo** (`Acc_Tamburo`, Ø25) fra i due cuscinetti, al posto del tubo distanziale, in un
     vano aperto sopra e sui due lati. Il ritorno lo fa un elastico ad anello, agganciato a un nottolino nella gola
-    del tamburo e a un fungo sul fondo del vano: girando la manopola l'elastico si avvolge sulla gola (raggio 9).
+    del tamburo e a un fungo sul fondo del vano: girando la manopola l'elastico si avvolge sulla gola (raggio 9, y 44,3–48,5).
     I finecorsa sono una chiavetta piena sul fondo del vano (36°, lunga 11 mm, sopra il tenone) che lavora in una
     cava del tamburo, con battute radiali a 0° e a 40°.
 - **Nessun potenziometro riceve carichi.** Le forze passano dai cuscinetti alla base e al blocco; i potenziometri
@@ -80,25 +80,53 @@ Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generat
 - **Raccordi tondi** (`fillet`, 5 segmenti) su tutti gli spigoli esterni, convessi e concavi, applicati **prima** dei
   tagli funzionali. Sedi dei cuscinetti, fori, forcella, battute e tasche dei pad restano quindi precisi. Sugli spigoli
   che appoggiano sul piatto di stampa il raccordo è ridotto a un quinto, per non creare sbalzi.
-- **Alleggerimenti ad asola** con angoli tondi al posto delle finestre triangolari.
+- **Alleggerimenti ad asola** con lati a 45° (rombi e finestre a punta), così si stampano senza ponti.
 
 | Parte | Raccordo | Volume |
 |---|---|---|
-| `Fre_Braccio` | profilo 12, asole 5, spigoli 2,5 | 80,9 cm³ |
-| `Acc_Supporto` | profilo 6, spigoli 2,5 | 50,3 cm³ |
-| `Acc_Torretta` | profilo 5, spigoli 2 | 18,1 cm³ |
-| `Acc_Barra` | collo 6, spigoli 2 | 18,7 cm³ |
+| `Fre_Braccio` | profilo 12, asola a rombo, spigoli 2,5 | 83,7 cm³ |
+| `Acc_Supporto` | profilo 6, spigoli 2,5 | 46,1 cm³ |
+| `Acc_Torretta` | profilo 5, spigoli 2 | 18,9 cm³ |
+| `Acc_Barra` | collo 6, spigoli 2 | 20,9 cm³ |
 | `Base_Culla` | spigoli 3, piede tondo | 129,4 cm³ |
-| `Base_AncoraMolle` | spigoli 3, piede tondo | 32,2 cm³ |
+| `Base_AncoraMolle` | spigoli 3, piede tondo | 45,5 cm³ |
 | `Base_PadRiposo`, `Base_PadFinecorsa` (TPU) | — | 1,0 / 0,9 cm³ |
 | `Base_SupportoPot_Freno` | spigoli 1,5 (parete da 4 mm) | 7,3 cm³ |
+
+## Stampa senza supporti
+Ogni pezzo ha il suo orientamento di stampa nello script (`STAMPA` in `build_meccanica.py`, salvato come proprietà
+`stampa` sull'oggetto). `check_meccanica.py` misura, in quell'orientamento, le superfici rivolte in basso oltre 45°
+(sporgenze) e quelle parallele al piatto (ponti). I fori restano tondi: sono le sole sporgenze accettate.
+
+| Pezzo | Sul piatto | Sporgenze / ponti (mm²) | Cosa resta |
+|---|---|---|---|
+| `Acc_Supporto` | in piedi sulla parete del potenziometro (sedi dei cuscinetti verticali) | 1053 / 768 (prima 2230) | anelli di 2–3,5 mm attorno alle sedi dei cuscinetti (sbalzi corti, niente supporti), ponticello di 18 mm sulla finestra superiore del vano (ci appoggia il dentino della torretta), fori |
+| `Fre_Braccio` | capovolto, sulla faccia superiore | 1257 / 831 (prima 2370) | ponte di 22 mm sul fondo della forcella del tenone, fori |
+| `Acc_Torretta` | capovolta, sul pannello | 215 / 44 | foro Ø30, fori, raccordi |
+| `Acc_Barra` | sul fianco sinistro, tutto complanare | 66 / 7 (prima 640) | — |
+| `Acc_Tamburo` | in piedi, sulla testata anteriore | 67 / 66 | gradino di 1,5 mm alla base del cono |
+| `Base_AncoraMolle` | dritta, sul piede | 484 / 21 (prima 830) | fascia superiore del tunnel larga 10 mm (serve per il dado del carrello), asole del perno |
+| `Base_Carrello` | sul fondo, tetto a capanna in alto | 209 / 52 | fori |
+| `Base_Culla` | dritta, sul piede | 319 / 107 | sedi 608 orizzontali (tonde) |
+| altri | — | < 100 | distanziali, pad, flangia, rondella, manicotti, pomello |
+
+Cosa è cambiato per arrivarci:
+- **Supporto:** smussi a 45° dove il vano del tamburo e la gabbia del potenziometro facevano da soffitto, fermandosi
+  agli anelli d'appoggio dei cuscinetti; testa del tenone a 45°; finestra nel fondo e asole delle pareti a punta;
+  chiavetta di fine corsa prolungata fino alla parete.
+- **Braccio:** asola a rombo invece della finestra con diagonale; si stampa capovolto.
+- **Tamburo:** flangia anteriore a cono 45°, gola spostata a y 44,3–48,5 con il fianco posteriore a 45°. Il fungo
+  dell'elastico segue la gola.
+- **Torretta:** traversino di riposo e suola con tetto a capanna; guancia anteriore più ripida.
+- **Barra:** mozzo, costola, collo, orecchia e barra hanno tutti il fianco sinistro sullo stesso piano (x −15,6).
+- **Ancoraggio molle e carrello:** tunnel e carrello con tetto a capanna (fianchi a 45°).
 
 ## Braccio del freno
 `Fre_Braccio` è l'intersezione di un profilo laterale affusolato (`ARM_FRONT`/`ARM_BACK`) e di uno frontale (`ARM_HW`):
 40 mm al perno, 26 al punto vita, 32 in cima a filo del blocco acceleratore. È alto **99,4 mm** (limite 100): dal fondo
 del mozzo (r 14 attorno al perno, z −106,1) alla forcella (z −20,7). Il gruppo acceleratore resta dov'era; perno e base sono
 saliti di 53,5 mm e tutte le quote basse (battuta di riposo, perno delle molle) seguono il perno, quindi coppie e
-corse non cambiano. Ha una campata di asole passanti con diagonale. Restano fissi: mozzo e foro del perno, forcella da 22,2 per il tenone con la vite M5, foro del perno delle molle
+corse non cambiano. Ha un'asola passante a rombo (lati a 45°). Restano fissi: mozzo e foro del perno, forcella da 22,2 per il tenone con la vite M5, foro del perno delle molle
 e battuta posteriore sul fermo. Il braccio originale è conservato nella collezione nascosta `Archivio`.
 
 ## Supporto dell'acceleratore
@@ -121,8 +149,8 @@ nuovo. Non servono attrezzi.
 Sopra il dorso della mano c'è una barra curva (`Acc_Barra`). Alzando il dorso la si spinge in su, e la barra preme un
 bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 - **La barra è concentrica all'asse dell'acceleratore** (faccia sotto a 48 mm dall'asse, `BAR_R`). La mano gira attorno
-  allo stesso asse, quindi la distanza fra dorso e barra non cambia con il gas. La barra copre da 25° a sinistra a 50°
-  a destra della verticale (`BAR_PHI`), da y −28 a −4 (`BAR_Y`), cioè sopra le nocche.
+  allo stesso asse, quindi la distanza fra dorso e barra non cambia con il gas. La barra copre da circa 18° a sinistra a 50°
+  a destra della verticale (`BAR_PHI`, tagliata a sinistra dal fianco piatto della leva), da y −28 a −4 (`BAR_Y`), cioè sopra le nocche.
 - **Torretta** (`Acc_Torretta`): un pezzo stampato a parte, che scavalca il supporto a forcella. **`Acc_Supporto` resta
   intatto:** nessun foro e nessuna modifica. Il pezzo ha due guance ai lati e un pannello da 3 mm con il foro Ø30,2 per
   l'aggancio a scatto. Il bottone è orizzontale, con il pulsante verso l'utente, e il corpo con il microswitch sporge

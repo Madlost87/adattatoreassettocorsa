@@ -186,4 +186,28 @@ pose(0, 0)
 print(f"manopola contro barra: {'urta a ' + str(lim) + '°' if lim is not None else 'mai fino a 90°'} (corsa gas {AC0:.0f}°)")
 if lim is not None and lim <= AC0:
     problems += 1
+# stampabilita': nell'orientamento di stampa di ogni pezzo, superfici rivolte in basso oltre 45 gradi (sporgenze)
+# e quelle parallele al piatto (ponti). I fori tondi orizzontali sono accettati e contano nelle sporgenze.
+import bmesh
+C45 = math.cos(math.radians(45)) + 1e-3
+print("stampa (mm2):  pezzo                     sporgenze   di cui ponti")
+for n in sorted(ALL):
+    o = D.objects[n]
+    if 'stampa' not in o:
+        if not o.get('acquisto') and n != 'Base_Multistrato':
+            print(f"   {n}: orientamento di stampa non dichiarato"); problems += 1
+        continue
+    d = Vector(o['stampa']).normalized()
+    oe = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = oe.to_mesh()
+    bm = bmesh.new(); bm.from_mesh(me); oe.to_mesh_clear(); bm.transform(o.matrix_world)
+    bed = max(v.co.dot(d) for v in bm.verts)
+    ov = pt = 0.0
+    for f in bm.faces:
+        c = f.normal.dot(d)
+        if c > C45 and bed - f.calc_center_median().dot(d) > 0.0003:
+            a_ = f.calc_area() * 1e6; ov += a_
+            if c > 0.98:
+                pt += a_
+    bm.free()
+    print(f"               {n:26s} {ov:7.0f}   {pt:7.0f}")
 print("TOTALE collisioni impreviste:", problems)
