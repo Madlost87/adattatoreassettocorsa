@@ -763,15 +763,27 @@ put('Acc_Elastico', merge(*[rod((FUNGO[0], FUNGO[1] + d, -9.8), (nx, FUNGO[1] + 
 # cosi' il bordo arrotolato prende tutte le dita. Avanzata di MAN_DY verso l'utente: fra il bordo e il supporto
 # restano ~24 mm per le dita. Il mozzo conico va dal bordo al distanziale A e sostituisce flangia e rondella della
 # manopola originale (conservate nell'Archivio); la testa della M8x80 resta dov'era, chiusa in una tasca esagonale.
-MAN_DY = -18.0                            # avanzamento della manopola (mm, verso l'utente)
+MAN_DY = 0.0                              # avanzamento della manopola verso l'utente (0 = posizione originale)
+BTN_HOLE = 30.2                           # foro a scatto Sanwa OBSF-30 (per entrambi i bottoni)
 MAN_T = 5.0                               # spessore della lamina
 MAN_W, MAN_CX = 112.0, -5.0               # larghezza e centro (x) della paletta
 MAN_RC = 14.0                             # raggio degli angoli anteriori (sulla lamina distesa)
+MAN_RR = 25.0                             # raggio degli angoli posteriori
+# spondina destra con il secondo bottone (Sanwa OBSF-30, asse X, pulsante verso la mano): spostando la mano a destra
+# il lato del mignolo lo preme. E' la lamina stessa che sul bordo destro si arrotola in su (raggio SP_R) e diventa
+# verticale; l'altezza sale dolcemente da dietro, e' massima al bottone e si spegne verso la cresta. y in coordinate
+# della manopola originale.
+SP_Y, SP_RAMPA = (-62.0, -2.0), (10.0, 16.0)   # tratto con la spondina e raccordi d'altezza (dietro, davanti)
+SP_YC = -38.0                             # centro del bottone
+SP_XIN, SP_R = 56.0, 4.0                  # faccia interna della spondina (verso la mano) e raggio della piega
+SP_HMIN = 1.5                             # fuori dalla spondina il bordo destro resta appena rialzato
+SP_INC = 18.0                             # raggio dell'incasso della ghiera (profondo 2: resta il pannello da 3)
 MAN_BOMBA = 2.5                           # bombatura trasversale al centro
 # profilo (y, z) della faccia superiore, nelle coordinate della manopola originale
 MAN_S = [(-60, -20), (-48, -17), (-34, -8), (-22, 4), (-12, 12.5), (-2, 16),
          (8, 15.8), (14.5, 12.5), (18.8, 6), (20.4, -1.5), (20.2, -8), (19, -12)]
 MAN_NS, MAN_NX = 90, 36
+SP_NC = 14
 MAN_POLLICE = (-33.0, -30.0, 26.0, 19.0)  # foro del pollice: x, y (coordinate originali), larghezza, altezza
 
 
@@ -807,11 +819,31 @@ for _a, _b in zip(_prof, _prof[1:]):
     _sl.append(_sl[-1] + (_b - _a).length)
 
 
+def _zp(yo):
+    """(z della faccia superiore, pendenza) della lamina alla y originale yo."""
+    for a_, b_ in zip(_prof, _prof[1:]):
+        if a_.x <= yo <= b_.x:
+            f = (yo - a_.x) / (b_.x - a_.x)
+            return a_.y + f * (b_.y - a_.y), (b_.y - a_.y) / (b_.x - a_.x)
+    return _prof[0].y, 0.0
+
+
+_zc0, _m = _zp(SP_YC)
+_kk = math.sqrt(1 + _m * _m)                               # da distanza perpendicolare alla lamina a quota verticale
+SP_ZC = _zc0 + (SP_INC + SP_R) * _kk                       # centro del pulsante: l'incasso resta sopra la piega
+SP_ZTOP = SP_ZC + (SP_INC + 3.0) * _kk                     # bordo superiore della spondina: orizzontale
+
+
+def sp_peso(yo):
+    f = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(min(max((v - a) / (b - a), 0.0), 1.0))
+    return f(SP_Y[0], SP_Y[0] + SP_RAMPA[0], yo) * (1 - f(SP_Y[1] - SP_RAMPA[1], SP_Y[1], yo))
+
+
 def man_semi(sv):
-    """Mezza larghezza della "D" alla distanza sv lungo la lamina: dietro mezzo ellisse, davanti angoli raccordati."""
+    """Mezza larghezza della paletta alla distanza sv lungo la lamina: angoli raccordati dietro e davanti."""
     L, h = _sl[-1], MAN_W / 2
-    if sv < h:                                              # retro tondo (raggio = mezza larghezza)
-        return max(h * math.sqrt(max(1 - ((h - sv) / h) ** 2, 0.0)), 2.0)
+    if sv < MAN_RR:                                         # angoli posteriori (r MAN_RR: il bordo destro resta dritto)
+        return max(h - MAN_RR + math.sqrt(max(MAN_RR ** 2 - (MAN_RR - sv) ** 2, 0.0)), 2.0)
     if sv > L - MAN_RC:
         return h - MAN_RC + math.sqrt(max(MAN_RC ** 2 - (sv - (L - MAN_RC)) ** 2, 0.0))
     return h
@@ -824,15 +856,28 @@ def man_guscio():
     for k, (p, sv) in enumerate(zip(_prof, _sl)):
         hw = man_semi(sv)
         w_b = min(1.0, sv / 30.0) * min(1.0, max(0.0, (L - 25 - sv) / 15.0))   # niente bombatura su retro e bordo
+        ws = sp_peso(p.x)
+        xl, xe = MAN_CX - hw, MAN_CX + hw
+        xb = xe + ws * (SP_XIN - SP_R - xe)                 # inizio della piega sul bordo destro
+        h = SP_HMIN + max(0.0, SP_ZTOP - p.y - SP_HMIN) * ws  # altezza sopra la lamina (cima orizzontale)
         row = []
-        for j in range(MAN_NX):
+        for j in range(MAN_NX):                             # parte piana (con la bombatura)
             u = -1 + 2 * j / (MAN_NX - 1)
-            x = MAN_CX + hw * u
-            z = p.y + MAN_BOMBA * w_b * (1 - u * u)
-            row.append(bm.verts.new(Vector((x, p.x + MAN_DY, z)) * MM))
-        rows.append(row)
+            x = xl + (xb - xl) * (u + 1) / 2
+            row.append(Vector((x, p.y + MAN_BOMBA * w_b * (1 - u * u))))
+        arc = SP_R * math.acos(max(-1.0, 1 - h / SP_R)) if h < SP_R else SP_R * math.pi / 2
+        tot = arc + max(0.0, h - SP_R)
+        for j in range(1, SP_NC):                           # piega in su e tratto verticale
+            q = tot * j / (SP_NC - 1)
+            if q <= arc:
+                ph = q / SP_R
+                row.append(Vector((xb + SP_R * math.sin(ph), p.y + SP_R * (1 - math.cos(ph)))))
+            else:
+                row.append(Vector((xb + SP_R, p.y + SP_R + (q - arc))))
+        rows.append([bm.verts.new(Vector((c.x, p.x + MAN_DY, c.y)) * MM) for c in row])
+    NC = MAN_NX + SP_NC - 1
     for k in range(MAN_NS - 1):
-        for j in range(MAN_NX - 1):
+        for j in range(NC - 1):
             bm.faces.new((rows[k][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j]))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     bm.normal_update()
@@ -859,9 +904,13 @@ for n in ('Acc_Manopola', 'Acc_Flangia', 'Acc_Rondella'):
 _cz = [p for p in _prof if p.x > 10]
 MAN_PAR = min(_cz, key=lambda p: abs(p.y - AZ)).x + MAN_DY   # faccia anteriore (+Y) del bordo arrotolato, all'asse
 man = man_guscio()
-apply_bool(man, [cone('Y', (AX, AZ), 11.0, 7.0, MAN_PAR - 3.0, 25.6, 64),                # mozzo conico
-                 cone('Y', (AX, AZ), 13.0, 11.0, MAN_PAR - 0.5, MAN_PAR + 1.5, 64)],     # raccordo con la parete
-           'UNION', 'MANIFOLD')
+# mozzo: cono dal retro dell'uncino al distanziale A; se l'uncino sta dietro la testa della vite (manopola non
+# avanzata) un collarino davanti all'uncino porta l'appoggio della testa a y 11.8, come la flangia originale
+_mozzo = [cone('Y', (AX, AZ), 11.0, 7.0, MAN_PAR - 3.0, 25.6, 64),
+          cone('Y', (AX, AZ), 13.0, 11.0, MAN_PAR - 0.5, MAN_PAR + 1.5, 64)]
+if MAN_PAR - MAN_T > 11.8:
+    _mozzo.append(cyl('Y', (AX, AZ), 10.0, 11.8, MAN_PAR - MAN_T + 1.5, 48))
+apply_bool(man, _mozzo, 'UNION', 'MANIFOLD')
 # foro del pollice (a sinistra, sulla rampa), ovale e perpendicolare alla lamina, con il bordo raccordato
 _pk = min(_prof, key=lambda p: abs(p.x - MAN_POLLICE[1]))
 _i = _prof.index(_pk); _tg = (_prof[_i + 1] - _prof[_i - 1]).normalized()
@@ -872,7 +921,9 @@ bmesh.ops.transform(_pol, matrix=Matrix.Translation(Vector((MAN_POLLICE[0], _pk.
                     @ Matrix.Diagonal(Vector((MAN_POLLICE[2] / 2, MAN_POLLICE[3] / 2, 1, 1))), verts=_pol.verts)
 apply_bool(man, [_pol, cyl('Y', (AX, AZ), 9.0, -75, MAN_PAR - 8, 48)], 'DIFFERENCE', 'MANIFOLD')   # + passaggio vite
 fillet(man, 1.5)
-apply_bool(man, [cyl('Y', (AX, AZ), 13.4 / math.sqrt(3), MAN_PAR - MAN_T - 1, 11.8, 6),      # tasca della testa
+apply_bool(man, [cyl('X', (SP_YC + MAN_DY, SP_ZC), BTN_HOLE / 2, SP_XIN - 1, SP_XIN + MAN_T + 1, 64),  # bottone 2
+                 cyl('X', (SP_YC + MAN_DY, SP_ZC), SP_INC, SP_XIN - 3, SP_XIN + MAN_T - 3, 64),     # incasso ghiera
+                 cyl('Y', (AX, AZ), 13.4 / math.sqrt(3), min(MAN_PAR - MAN_T - 1, 6.0), 11.8, 6),   # tasca testa
                  cyl('Y', (AX, AZ), M8_HOLE, 11.0, 27, 32)], 'DIFFERENCE', 'MANIFOLD')
 
 # ------------------------------------------------------------------ 4b. BARRA SUL DORSO + BOTTONE ARCADE
@@ -883,7 +934,6 @@ apply_bool(man, [cyl('Y', (AX, AZ), 13.4 / math.sqrt(3), MAN_PAR - MAN_T - 1, 11
 #   - riposo: per gravita' e molla del bottone la leva appoggia la faccia anteriore sul traversino della torretta
 #   - fine corsa: due orecchie della leva battono su due battute della torretta (la spinta non va nel bottone)
 BTN_Z, BTN_PAN = 48.0, 44.0               # asse del bottone (z) e faccia anteriore del pannello (y), pannello 3 mm
-BTN_HOLE = 30.2                           # foro a scatto Sanwa OBSF-30
 CER = (32.5, 28.0)                        # cerniera della leva (y, z)
 BAR_R, BAR_T = 48.0, 5.0                  # raggio della faccia sotto la barra dall'asse acceleratore, spessore
 BAR_Y = (-28.0 + MAN_DY, -4.0 + MAN_DY)   # estensione della barra (sopra le nocche, segue la manopola)
@@ -956,6 +1006,12 @@ put('Acc_Bottone', merge(cyl('Y', (AX, BTN_Z), 12, BTN_PAN - 10, BTN_PAN - 3, 48
                          cyl('Y', (AX, BTN_Z), 16.5, BTN_PAN - 3, BTN_PAN, 48),
                          cyl('Y', (AX, BTN_Z), 14.5, BTN_PAN + 3, BTN_PAN + 24, 48),
                          box(-6, 6, BTN_PAN + 24, BTN_PAN + 36, BTN_Z - 10, BTN_Z + 10)), 'Acceleratore', C_BTN, True)
+_c2 = (SP_YC + MAN_DY, SP_ZC)                            # bottone 2, sulla spondina della manopola (gira con lei)
+_pf = SP_XIN + MAN_T - 3                                   # faccia interna del pannello da 3 mm
+put('Acc_Bottone2', merge(cyl('X', _c2, 12, _pf - 10, _pf - 3, 48), cyl('X', _c2, 16.5, _pf - 3, _pf, 48),
+                          cyl('X', _c2, 14.5, _pf + 3, _pf + 24, 48),
+                          box(_pf + 24, _pf + 36, _c2[0] - 6, _c2[0] + 6, _c2[1] - 10, _c2[1] + 10)),
+    'Acceleratore', C_BTN, True)
 put('Acc_PernoBarra', merge(hexnut('X', CER, 8, 0.5, -GX - 7.5, -GX - 4), cyl('X', CER, 2.5, -GX - 4, -GX + 36, 24)),
     'Acceleratore', C_ACQ, True)                                                                 # vite M5x40
 
@@ -977,7 +1033,7 @@ c = fre.constraints.new('LIMIT_ROTATION'); c.use_limit_x = True; c.min_x = math.
 c = acc.constraints.new('LIMIT_ROTATION'); c.use_limit_y = True; c.min_y = 0; c.max_y = math.radians(ACC_CORSA); c.owner_space = 'LOCAL'
 bpy.context.view_layer.update()
 
-ACC_ROT = ['Acc_Manopola', 'Acc_TestaVite', 'Acc_Albero', 'Acc_Distanziale_A',
+ACC_ROT = ['Acc_Manopola', 'Acc_Bottone2', 'Acc_TestaVite', 'Acc_Albero', 'Acc_Distanziale_A',
            'Acc_Tamburo', 'Acc_Distanziale_B', 'Acc_DadoPosteriore', 'Acc_Giunto']
 FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
            'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_TestaVite', 'Fre_ViteBlocco', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
@@ -992,7 +1048,7 @@ bpy.context.view_layer.update()
 # orientamento di stampa: direzione (nel modello a riposo) che va verso il piatto. check_meccanica.py misura le sporgenze
 STAMPA = {'Fre_Braccio': (0, 0, 1), 'Acc_Supporto': (0, 1, 0), 'Acc_Torretta': (0, 0, 1), 'Acc_Barra': (-1, 0, 0),
           'Acc_Tamburo': (0, -1, 0), 'Acc_Giunto': (0, 1, 0), 'Fre_Giunto': (-1, 0, 0), 'Acc_Distanziale_A': (0, 1, 0), 'Acc_Distanziale_B': (0, 1, 0),
-          'Acc_Manopola': (-1, 0, 0), 'Base_Culla': (0, 0, -1), 'Base_AncoraMolle': (0, 0, -1),
+          'Acc_Manopola': (1, 0, 0), 'Base_Culla': (0, 0, -1), 'Base_AncoraMolle': (0, 0, -1),
           'Base_Carrello': (0, -NY, -NZ), 'Base_Pomello': (0, _ty, _tz), 'Base_SupportoPot_Freno': (0, 0, -1),
           'Base_PadRiposo': (1, 0, 0), 'Base_PadFinecorsa': (1, 0, 0)}
 for n in ('Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est', 'Fre_Distanziale_SX_est'):

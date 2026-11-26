@@ -6,8 +6,7 @@
 - 2 × Potenziometro B10K lineare Ø16, albero 6 mm lungo 15 mm, boccola M7
 - 2 × Resistenza 1 kΩ
 - 2 × Condensatore ceramico 100 nF
-- 1 × Microswitch a leva (Omron V-156 / D2F)
-- 1 × Bottone arcade Sanwa OBSF-30
+- 2 × Bottone arcade Sanwa OBSF-30
 - 1 × Cavo schermato 4 poli, 2 m
 - 1 × Filo AWG24 + guaina termorestringente
 - 4 × Cuscinetto 608ZZ

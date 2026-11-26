@@ -88,7 +88,7 @@ Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generat
 | `Acc_Supporto` | profilo 6, spigoli 2,5 | 46,1 cm³ |
 | `Acc_Torretta` | profilo 5, spigoli 2 | 18,9 cm³ |
 | `Acc_Barra` | collo 6, spigoli 2 | 20,9 cm³ |
-| `Acc_Manopola` | lamina 5 mm, bordi tondi (subsurf), foro del pollice raccordato 1,5 | 52,3 cm³ |
+| `Acc_Manopola` | lamina 5 mm, bordi tondi (subsurf), foro del pollice raccordato 1,5 | 69,6 cm³ |
 | `Base_Culla` | spigoli 3, piede tondo | 129,4 cm³ |
 | `Base_AncoraMolle` | spigoli 3, piede tondo | 45,5 cm³ |
 | `Base_PadRiposo`, `Base_PadFinecorsa` (TPU) | — | 1,0 / 0,9 cm³ |
@@ -108,7 +108,7 @@ Ogni pezzo ha il suo orientamento di stampa nello script (`STAMPA` in `build_mec
 | `Acc_Tamburo` | in piedi, sulla testata anteriore | 67 / 66 | gradino di 1,5 mm alla base del cono |
 | `Base_AncoraMolle` | dritta, sul piede | 484 / 21 (prima 830) | fascia superiore del tunnel larga 10 mm (serve per il dado del carrello), asole del perno |
 | `Base_Carrello` | sul fondo, tetto a capanna in alto | 209 / 52 | fori |
-| `Acc_Manopola` | sul fianco | 1087 / 122 | lamina curva: servono supporti sotto la S, pochi ponti |
+| `Acc_Manopola` | sul fianco destro | 1158 / 179 | lamina curva: servono supporti sotto la S, pochi ponti |
 | `Base_Culla` | dritta, sul piede | 319 / 107 | sedi 608 orizzontali (tonde) |
 | altri | — | < 100 | distanziali, pad, flangia, rondella, manicotti, pomello |
 
@@ -151,22 +151,26 @@ nuovo. Non servono attrezzi.
 `Acc_Manopola` è generata dallo script (sez. 4c). La manopola originale, con flangia e rondella, è conservata nella
 collezione nascosta `Archivio` (`Acc_Manopola_originale`, `Acc_Flangia_originale`, `Acc_Rondella_originale`).
 - **Forma:** una lamina da 5 mm a sezione costante, piegata a S (`MAN_S`). Il palmo sta sulla rampa, la cresta sotto
-  le dita, e il bordo anteriore si arrotola fino al mozzo. In pianta è una "D" disegnata sulla lamina distesa: dietro
-  tonda, davanti dritta e larga 112 mm, così il bordo prende tutte le dita. Ha una bombatura trasversale di 2,5 mm e
-  un foro ovale per il pollice (26×19 mm, a sinistra sulla rampa, bordo raccordato). È lunga 80 mm in Y, 103 con il
-  mozzo (l'originale ne misurava 143).
-- **Spazio per le dita:** la manopola è avanzata di 18 mm verso l'utente (`MAN_DY`). Fra il bordo arrotolato e il
-  supporto restano circa 24 mm.
-- **Mozzo conico** (Ø22 → Ø14) dal bordo al distanziale A, al posto di flangia e rondella. La testa della M8×80 resta
-  dov'era (y 6,8–11,8), chiusa in una tasca esagonale del mozzo: non gira, si stringe dal dado posteriore. Il bullone
+  le dita, e il bordo anteriore si arrotola fino al mozzo. In pianta è un rettangolo largo 112 mm con gli angoli
+  raccordati: dietro raggio 25 (`MAN_RR`), davanti 14. Ha una bombatura trasversale di 2,5 mm e un foro ovale per il
+  pollice (26×19 mm, a sinistra sulla rampa, bordo raccordato). È lunga 80 mm in Y.
+- **Posizione e vite:** la manopola sta nella posizione originale (`MAN_DY` = 0; con un valore negativo avanza verso
+  l'utente). Un mozzo conico (Ø22 → Ø14) va dal retro dell'uncino al distanziale A, e un collarino davanti
+  all'uncino riporta l'appoggio della testa a y 11,8 come la vecchia flangia. Il bullone resta la M8×80 di sempre, e
   si infila dal foro Ø18 sull'asse, nella rampa.
+- **Spondina destra con il secondo bottone:** il bordo destro della lamina si piega in su (raggio 4) e diventa una
+  spondina verticale. La cima è orizzontale e si raccorda davanti e dietro. Nella spondina, a 56 mm dall'asse, c'è un
+  secondo Sanwa OBSF-30 con l'asse lungo X e il pulsante verso la mano. La ghiera è incassata di 2 mm, così il
+  pannello a scatto resta da 3. Spostando la mano a destra di circa 13 mm, il lato del mignolo lo preme. Gira e frena
+  con la manopola, quindi il cavo deve essere flessibile e avere un po' di gioco.
+- **Stampa:** sul fianco destro (spondina sul piatto). È una lamina curva, quindi servono un po' di supporti sotto la S.
 
 ## Barra sul dorso e bottone arcade
 Sopra il dorso della mano c'è una barra curva (`Acc_Barra`). Alzando il dorso la si spinge in su, e la barra preme un
 bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 - **La barra è concentrica all'asse dell'acceleratore** (faccia sotto a 48 mm dall'asse, `BAR_R`). La mano gira attorno
   allo stesso asse, quindi la distanza fra dorso e barra non cambia con il gas. La barra copre da circa 18° a sinistra a 50°
-  a destra della verticale (`BAR_PHI`, tagliata a sinistra dal fianco piatto della leva), da y −46 a −22 (`BAR_Y`, segue l'avanzamento della manopola), cioè sopra le nocche.
+  a destra della verticale (`BAR_PHI`, tagliata a sinistra dal fianco piatto della leva), da y −28 a −4 (`BAR_Y`, segue l'eventuale avanzamento della manopola), cioè sopra le nocche.
 - **Torretta** (`Acc_Torretta`): un pezzo stampato a parte, che scavalca il supporto a forcella. **`Acc_Supporto` resta
   intatto:** nessun foro e nessuna modifica. Il pezzo ha due guance ai lati e un pannello da 3 mm con il foro Ø30,2 per
   l'aggancio a scatto. Il bottone è orizzontale, con il pulsante verso l'utente, e il corpo con il microswitch sporge
@@ -207,7 +211,7 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 | 1 | Vite **M5×50** + dado autobloccante M5 + rondella M5 (`Fre_ViteBlocco`: fissa il tenone del blocco acceleratore nella forcella in cima al braccio, e con lui le gambe della torretta del bottone) |
 | 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Base_ViteTensione`: tendimolla) |
 | 1 | Vite M5×40 (`Acc_PernoBarra`: cerniera della barra, avvitata nella guancia DX della torretta, senza dado) |
-| 1 | Bottone arcade Sanwa OBSF-30 (o compatibile Ø30 a scatto, pannello 3 mm) |
+| 2 | Bottoni arcade Sanwa OBSF-30 (o compatibili Ø30 a scatto, pannello 3 mm): uno nella torretta (barra sul dorso), uno nella spondina della manopola |
 | 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 13 mm, L0 gancio-gancio 48 mm, **rigidità 5 N/mm**, **carico massimo ≥ 125 N**, **allungamento ammesso ≥ 25 mm** (con il tendimolla al massimo arrivano a +24,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
 | 12 | Viti da legno 4×16 |
