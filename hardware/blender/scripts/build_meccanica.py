@@ -757,6 +757,124 @@ nx, nz = polar(NOTT_PHI, 10.5)
 put('Acc_Elastico', merge(*[rod((FUNGO[0], FUNGO[1] + d, -9.8), (nx, FUNGO[1] + d, nz), 0.9, 8) for d in (-1.3, 1.3)]),
     'Acceleratore', C_MOLLA, True)
 
+# ------------------------------------------------------------------ 4c. MANOPOLA (paletta a lama + mozzo conico)
+# Paletta minimale: una lamina a sezione costante piegata a S (palmo dietro, cresta sotto le dita, bordo anteriore
+# arrotolato fino al mozzo). In pianta e' una "D" disegnata sulla lamina distesa: dietro tonda, davanti dritta e larga,
+# cosi' il bordo arrotolato prende tutte le dita. Avanzata di MAN_DY verso l'utente: fra il bordo e il supporto
+# restano ~24 mm per le dita. Il mozzo conico va dal bordo al distanziale A e sostituisce flangia e rondella della
+# manopola originale (conservate nell'Archivio); la testa della M8x80 resta dov'era, chiusa in una tasca esagonale.
+MAN_DY = -18.0                            # avanzamento della manopola (mm, verso l'utente)
+MAN_T = 5.0                               # spessore della lamina
+MAN_W, MAN_CX = 112.0, -5.0               # larghezza e centro (x) della paletta
+MAN_RC = 14.0                             # raggio degli angoli anteriori (sulla lamina distesa)
+MAN_BOMBA = 2.5                           # bombatura trasversale al centro
+# profilo (y, z) della faccia superiore, nelle coordinate della manopola originale
+MAN_S = [(-60, -20), (-48, -17), (-34, -8), (-22, 4), (-12, 12.5), (-2, 16),
+         (8, 15.8), (14.5, 12.5), (18.8, 6), (20.4, -1.5), (20.2, -8), (19, -12)]
+MAN_NS, MAN_NX = 90, 36
+MAN_POLLICE = (-33.0, -30.0, 26.0, 19.0)  # foro del pollice: x, y (coordinate originali), larghezza, altezza
+
+
+def catmull(pts, n=10):
+    P = [Vector(p) for p in pts]; out = []
+    for i in range(len(P) - 1):
+        p0, p1, p2, p3 = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, len(P) - 1)]
+        for k in range(n):
+            t = k / n
+            out.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                              + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+    out.append(P[-1])
+    return out
+
+
+def resample(poly, m):
+    L = [0.0]
+    for a, b in zip(poly, poly[1:]):
+        L.append(L[-1] + (b - a).length)
+    out, i = [], 0
+    for k in range(m):
+        s_ = L[-1] * k / (m - 1)
+        while i < len(L) - 2 and L[i + 1] < s_:
+            i += 1
+        f = (s_ - L[i]) / (L[i + 1] - L[i]) if L[i + 1] > L[i] else 0.0
+        out.append(poly[i].lerp(poly[i + 1], min(max(f, 0.0), 1.0)))
+    return out
+
+
+_prof = resample(catmull(MAN_S), MAN_NS)
+_sl = [0.0]
+for _a, _b in zip(_prof, _prof[1:]):
+    _sl.append(_sl[-1] + (_b - _a).length)
+
+
+def man_semi(sv):
+    """Mezza larghezza della "D" alla distanza sv lungo la lamina: dietro mezzo ellisse, davanti angoli raccordati."""
+    L, h = _sl[-1], MAN_W / 2
+    if sv < h:                                              # retro tondo (raggio = mezza larghezza)
+        return max(h * math.sqrt(max(1 - ((h - sv) / h) ** 2, 0.0)), 2.0)
+    if sv > L - MAN_RC:
+        return h - MAN_RC + math.sqrt(max(MAN_RC ** 2 - (sv - (L - MAN_RC)) ** 2, 0.0))
+    return h
+
+
+def man_guscio():
+    bm = bmesh.new()
+    L = _sl[-1]
+    rows = []
+    for k, (p, sv) in enumerate(zip(_prof, _sl)):
+        hw = man_semi(sv)
+        w_b = min(1.0, sv / 30.0) * min(1.0, max(0.0, (L - 25 - sv) / 15.0))   # niente bombatura su retro e bordo
+        row = []
+        for j in range(MAN_NX):
+            u = -1 + 2 * j / (MAN_NX - 1)
+            x = MAN_CX + hw * u
+            z = p.y + MAN_BOMBA * w_b * (1 - u * u)
+            row.append(bm.verts.new(Vector((x, p.x + MAN_DY, z)) * MM))
+        rows.append(row)
+    for k in range(MAN_NS - 1):
+        for j in range(MAN_NX - 1):
+            bm.faces.new((rows[k][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bm.normal_update()
+    if sum(f.normal.z for f in bm.faces) < 0:                 # normali verso la mano
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    o = put('Acc_Manopola', bm, 'Acceleratore', C_ACC)
+    so = o.modifiers.new('Spessore', 'SOLIDIFY'); so.thickness = MAN_T * MM; so.offset = -1; so.use_even_offset = True
+    so.use_rim = True
+    ss = o.modifiers.new('Liscio', 'SUBSURF'); ss.levels = 2
+    dg = bpy.context.evaluated_depsgraph_get()
+    new = D.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg)
+    o.modifiers.clear(); old_me = o.data; o.data = new; new.name = o.name; D.meshes.remove(old_me)
+    return o
+
+
+# la prima volta la manopola originale (e flangia e rondella, che il mozzo sostituisce) va nell'Archivio
+for n in ('Acc_Manopola', 'Acc_Flangia', 'Acc_Rondella'):
+    o = D.objects.get(n)
+    if o and not D.objects.get(n + '_originale'):
+        o.name = n + '_originale'
+        for cc in list(o.users_collection):
+            cc.objects.unlink(o)
+        arch = coll('Archivio'); arch.objects.link(o); arch.hide_viewport = True; arch.hide_render = True
+_cz = [p for p in _prof if p.x > 10]
+MAN_PAR = min(_cz, key=lambda p: abs(p.y - AZ)).x + MAN_DY   # faccia anteriore (+Y) del bordo arrotolato, all'asse
+man = man_guscio()
+apply_bool(man, [cone('Y', (AX, AZ), 11.0, 7.0, MAN_PAR - 3.0, 25.6, 64),                # mozzo conico
+                 cone('Y', (AX, AZ), 13.0, 11.0, MAN_PAR - 0.5, MAN_PAR + 1.5, 64)],     # raccordo con la parete
+           'UNION', 'MANIFOLD')
+# foro del pollice (a sinistra, sulla rampa), ovale e perpendicolare alla lamina, con il bordo raccordato
+_pk = min(_prof, key=lambda p: abs(p.x - MAN_POLLICE[1]))
+_i = _prof.index(_pk); _tg = (_prof[_i + 1] - _prof[_i - 1]).normalized()
+_nrm = Vector((0, -_tg.y, _tg.x))                          # normale alla lamina nel piano (y, z)
+_pol = cyl('Z', (0, 0), 1.0, -20, 20, 48)
+bmesh.ops.transform(_pol, matrix=Matrix.Translation(Vector((MAN_POLLICE[0], _pk.x + MAN_DY, _pk.y)) * MM)
+                    @ Vector((0, 0, 1)).rotation_difference(_nrm).to_matrix().to_4x4()
+                    @ Matrix.Diagonal(Vector((MAN_POLLICE[2] / 2, MAN_POLLICE[3] / 2, 1, 1))), verts=_pol.verts)
+apply_bool(man, [_pol, cyl('Y', (AX, AZ), 9.0, -75, MAN_PAR - 8, 48)], 'DIFFERENCE', 'MANIFOLD')   # + passaggio vite
+fillet(man, 1.5)
+apply_bool(man, [cyl('Y', (AX, AZ), 13.4 / math.sqrt(3), MAN_PAR - MAN_T - 1, 11.8, 6),      # tasca della testa
+                 cyl('Y', (AX, AZ), M8_HOLE, 11.0, 27, 32)], 'DIFFERENCE', 'MANIFOLD')
+
 # ------------------------------------------------------------------ 4b. BARRA SUL DORSO + BOTTONE ARCADE
 # Alzando il dorso della mano si spinge in su una barra curva (concentrica all'asse acceleratore, quindi alla
 # stessa distanza dal dorso a ogni angolo di gas). La barra e' una leva incernierata su una torretta del supporto
@@ -768,7 +886,7 @@ BTN_Z, BTN_PAN = 48.0, 44.0               # asse del bottone (z) e faccia anteri
 BTN_HOLE = 30.2                           # foro a scatto Sanwa OBSF-30
 CER = (32.5, 28.0)                        # cerniera della leva (y, z)
 BAR_R, BAR_T = 48.0, 5.0                  # raggio della faccia sotto la barra dall'asse acceleratore, spessore
-BAR_Y = (-28.0, -4.0)                     # estensione della barra (sopra le nocche)
+BAR_Y = (-28.0 + MAN_DY, -4.0 + MAN_DY)   # estensione della barra (sopra le nocche, segue la manopola)
 BAR_PHI = (-25.0, 50.0)                   # gradi dalla verticale, + verso +X (dove va il dorso dando gas)
 BAR_STOP = 9.5                            # gradi di corsa della leva fino alle battute (pulsante premuto ~3 mm)
 C_BTN = (0.85, 0.15, 0.15, 1)
@@ -859,7 +977,7 @@ c = fre.constraints.new('LIMIT_ROTATION'); c.use_limit_x = True; c.min_x = math.
 c = acc.constraints.new('LIMIT_ROTATION'); c.use_limit_y = True; c.min_y = 0; c.max_y = math.radians(ACC_CORSA); c.owner_space = 'LOCAL'
 bpy.context.view_layer.update()
 
-ACC_ROT = ['Acc_Manopola', 'Acc_TestaVite', 'Acc_Flangia', 'Acc_Rondella', 'Acc_Albero', 'Acc_Distanziale_A',
+ACC_ROT = ['Acc_Manopola', 'Acc_TestaVite', 'Acc_Albero', 'Acc_Distanziale_A',
            'Acc_Tamburo', 'Acc_Distanziale_B', 'Acc_DadoPosteriore', 'Acc_Giunto']
 FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
            'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_TestaVite', 'Fre_ViteBlocco', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
@@ -873,8 +991,7 @@ parent_keep(acc, fre)
 bpy.context.view_layer.update()
 # orientamento di stampa: direzione (nel modello a riposo) che va verso il piatto. check_meccanica.py misura le sporgenze
 STAMPA = {'Fre_Braccio': (0, 0, 1), 'Acc_Supporto': (0, 1, 0), 'Acc_Torretta': (0, 0, 1), 'Acc_Barra': (-1, 0, 0),
-          'Acc_Tamburo': (0, -1, 0), 'Acc_Giunto': (0, 1, 0), 'Fre_Giunto': (-1, 0, 0), 'Acc_Flangia': (0, 0, -1),
-          'Acc_Rondella': (0, 1, 0), 'Acc_Distanziale_A': (0, 1, 0), 'Acc_Distanziale_B': (0, 1, 0),
+          'Acc_Tamburo': (0, -1, 0), 'Acc_Giunto': (0, 1, 0), 'Fre_Giunto': (-1, 0, 0), 'Acc_Distanziale_A': (0, 1, 0), 'Acc_Distanziale_B': (0, 1, 0),
           'Acc_Manopola': (-1, 0, 0), 'Base_Culla': (0, 0, -1), 'Base_AncoraMolle': (0, 0, -1),
           'Base_Carrello': (0, -NY, -NZ), 'Base_Pomello': (0, _ty, _tz), 'Base_SupportoPot_Freno': (0, 0, -1),
           'Base_PadRiposo': (1, 0, 0), 'Base_PadFinecorsa': (1, 0, 0)}

@@ -44,7 +44,5 @@
 - Acc_Tamburo
 - Acc_Giunto
 - Acc_Manopola
-- Acc_Flangia
-- Acc_Rondella
 - Acc_Distanziale_A
 - Acc_Distanziale_B

@@ -88,6 +88,7 @@ Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generat
 | `Acc_Supporto` | profilo 6, spigoli 2,5 | 46,1 cm³ |
 | `Acc_Torretta` | profilo 5, spigoli 2 | 18,9 cm³ |
 | `Acc_Barra` | collo 6, spigoli 2 | 20,9 cm³ |
+| `Acc_Manopola` | lamina 5 mm, bordi tondi (subsurf), foro del pollice raccordato 1,5 | 52,3 cm³ |
 | `Base_Culla` | spigoli 3, piede tondo | 129,4 cm³ |
 | `Base_AncoraMolle` | spigoli 3, piede tondo | 45,5 cm³ |
 | `Base_PadRiposo`, `Base_PadFinecorsa` (TPU) | — | 1,0 / 0,9 cm³ |
@@ -107,6 +108,7 @@ Ogni pezzo ha il suo orientamento di stampa nello script (`STAMPA` in `build_mec
 | `Acc_Tamburo` | in piedi, sulla testata anteriore | 67 / 66 | gradino di 1,5 mm alla base del cono |
 | `Base_AncoraMolle` | dritta, sul piede | 484 / 21 (prima 830) | fascia superiore del tunnel larga 10 mm (serve per il dado del carrello), asole del perno |
 | `Base_Carrello` | sul fondo, tetto a capanna in alto | 209 / 52 | fori |
+| `Acc_Manopola` | sul fianco | 1087 / 122 | lamina curva: servono supporti sotto la S, pochi ponti |
 | `Base_Culla` | dritta, sul piede | 319 / 107 | sedi 608 orizzontali (tonde) |
 | altri | — | < 100 | distanziali, pad, flangia, rondella, manicotti, pomello |
 
@@ -145,12 +147,26 @@ nuovo. Non servono attrezzi.
   contro faccia (facce radiali).
 - Il potenziometro non riceve né l'urto di fine corsa né la tirata dell'elastico.
 
+## Manopola (paletta)
+`Acc_Manopola` è generata dallo script (sez. 4c). La manopola originale, con flangia e rondella, è conservata nella
+collezione nascosta `Archivio` (`Acc_Manopola_originale`, `Acc_Flangia_originale`, `Acc_Rondella_originale`).
+- **Forma:** una lamina da 5 mm a sezione costante, piegata a S (`MAN_S`). Il palmo sta sulla rampa, la cresta sotto
+  le dita, e il bordo anteriore si arrotola fino al mozzo. In pianta è una "D" disegnata sulla lamina distesa: dietro
+  tonda, davanti dritta e larga 112 mm, così il bordo prende tutte le dita. Ha una bombatura trasversale di 2,5 mm e
+  un foro ovale per il pollice (26×19 mm, a sinistra sulla rampa, bordo raccordato). È lunga 80 mm in Y, 103 con il
+  mozzo (l'originale ne misurava 143).
+- **Spazio per le dita:** la manopola è avanzata di 18 mm verso l'utente (`MAN_DY`). Fra il bordo arrotolato e il
+  supporto restano circa 24 mm.
+- **Mozzo conico** (Ø22 → Ø14) dal bordo al distanziale A, al posto di flangia e rondella. La testa della M8×80 resta
+  dov'era (y 6,8–11,8), chiusa in una tasca esagonale del mozzo: non gira, si stringe dal dado posteriore. Il bullone
+  si infila dal foro Ø18 sull'asse, nella rampa.
+
 ## Barra sul dorso e bottone arcade
 Sopra il dorso della mano c'è una barra curva (`Acc_Barra`). Alzando il dorso la si spinge in su, e la barra preme un
 bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 - **La barra è concentrica all'asse dell'acceleratore** (faccia sotto a 48 mm dall'asse, `BAR_R`). La mano gira attorno
   allo stesso asse, quindi la distanza fra dorso e barra non cambia con il gas. La barra copre da circa 18° a sinistra a 50°
-  a destra della verticale (`BAR_PHI`, tagliata a sinistra dal fianco piatto della leva), da y −28 a −4 (`BAR_Y`), cioè sopra le nocche.
+  a destra della verticale (`BAR_PHI`, tagliata a sinistra dal fianco piatto della leva), da y −46 a −22 (`BAR_Y`, segue l'avanzamento della manopola), cioè sopra le nocche.
 - **Torretta** (`Acc_Torretta`): un pezzo stampato a parte, che scavalca il supporto a forcella. **`Acc_Supporto` resta
   intatto:** nessun foro e nessuna modifica. Il pezzo ha due guance ai lati e un pannello da 3 mm con il foro Ø30,2 per
   l'aggancio a scatto. Il bottone è orizzontale, con il pulsante verso l'utente, e il corpo con il microswitch sporge
@@ -199,7 +215,7 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 
 ## Parti da stampare
 `Base_Culla`, `Base_SupportoPot_Freno`, `Base_AncoraMolle`, `Base_Carrello`, `Base_Pomello`, `Base_PadRiposo` e `Base_PadFinecorsa` (in TPU),
-`Acc_Supporto`, `Acc_Torretta`, `Acc_Barra`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
+`Acc_Supporto`, `Acc_Torretta`, `Acc_Barra`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola` (con il mozzo), `Fre_Braccio`,
 4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B`.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.
 

@@ -137,7 +137,7 @@ pose(0, 0)
 import bmesh
 for n in ALL:
     o = D.objects[n]
-    if o.get('acquisto') or n in ('Base_Multistrato', 'Acc_Manopola'):   # manopola: mesh originale, ha spigoli aperti
+    if o.get('acquisto') or n == 'Base_Multistrato':
         continue
     bm = bmesh.new(); bm.from_mesh(o.data); v = bm.calc_volume() * 1e6
     nm = sum(1 for e in bm.edges if not e.is_manifold); bm.free()
