@@ -8,8 +8,10 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
 - **Freno:** spingendo la manopola in avanti il braccio ruota di **30°** sul perno in basso. Il potenziometro
   del freno è calettato **1:1** sul perno, tramite un manicotto stampato. 30° corrispondono a circa 450 punti ADC,
   sopra il minimo di 300 richiesto dalla calibrazione del firmware (`MIN_SPAN`).
-- **Acceleratore:** la manopola ruota di **90°** in senso orario, visto dall'utente, attorno all'asse avanti/indietro.
-  Il potenziometro è anche qui 1:1 tramite manicotto stampato: 90° corrispondono a circa 1.350 punti ADC.
+- **Acceleratore:** la manopola ruota di **40°** in senso orario, visto dall'utente, attorno all'asse avanti/indietro
+  (prima era 90°; ridotta per la barra sul dorso, che la manopola urterebbe oltre i 52° circa). Il potenziometro è anche
+  qui 1:1 tramite manicotto stampato: 40° corrispondono a circa 600 punti ADC, sopra `MIN_SPAN`.
+- **Bottone sul dorso:** alzando il dorso della mano si preme un bottone arcade Sanwa OBSF-30 (vedi sotto).
 - **Ritorni e finecorsa**
   - Freno: **due molle a trazione dietro il braccio** (lato utente), che tirano il braccio verso di te contro il
     labbro posteriore della `Base_Culla`. Sono agganciate alle estremità di un perno (vite M8×80) che attraversa il braccio nella zona
@@ -45,12 +47,12 @@ rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le c
     vano aperto sopra e sui due lati. Il ritorno lo fa un elastico ad anello, agganciato a un nottolino nella gola
     del tamburo e a un fungo sul fondo del vano: girando la manopola l'elastico si avvolge sulla gola (raggio 9).
     I finecorsa sono una chiavetta piena sul fondo del vano (36°, lunga 11 mm, sopra il tenone) che lavora in una
-    cava del tamburo, con battute radiali a 0° e a 90°.
+    cava del tamburo, con battute radiali a 0° e a 40°.
 - **Nessun potenziometro riceve carichi.** Le forze passano dai cuscinetti alla base e al blocco; i potenziometri
   leggono solo la rotazione.
 
 Per provare i movimenti in Blender si ruotano gli empty **Fre_Rotazione** (asse X, da 0 a −30°) e
-**Acc_Rotazione** (asse Y, da 0 a 90°). I vincoli in Blender impediscono di superare la corsa.
+**Acc_Rotazione** (asse Y, da 0 a 40°). I vincoli in Blender impediscono di superare la corsa.
 
 ## Cuscinetti e assi
 | Asse | Supporto | Bloccaggio |
@@ -68,7 +70,7 @@ viti da legno → 4,75), stesso gioco sul tenone nella forcella. Le sedi dei 608
 non un gioco, e con +0,75 il cuscinetto girerebbe nella sede.
 
 **Viteria unificata:** tutte le viti grosse sono M8×80 parzialmente filettate (perno freno, albero acceleratore,
-due perni delle molle), con dadi autobloccanti M8 uguali. Restano due M5×40 uguali (blocco acceleratore e tendimolla), i grani M3×5
+due perni delle molle), con dadi autobloccanti M8 uguali. Restano tre M5×40 uguali (blocco acceleratore, tendimolla, cerniera della barra sul dorso), i grani M3×5
 e le viti da legno 4×16.
 
 ## Stile delle parti stampate (organico)
@@ -83,7 +85,8 @@ Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generat
 | Parte | Raccordo | Volume |
 |---|---|---|
 | `Fre_Braccio` | profilo 12, asole 5, spigoli 2,5 | 80,9 cm³ |
-| `Acc_Supporto` | profilo 6, spigoli 2,5 | 50,3 cm³ |
+| `Acc_Supporto` (con torretta del bottone) | profilo 6, spigoli 2,5; torretta profilo 5, spigoli 2 | 63,7 cm³ |
+| `Acc_Barra` | collo 6, spigoli 2 | 18,7 cm³ |
 | `Base_Culla` | spigoli 3, piede tondo | 129,4 cm³ |
 | `Base_AncoraMolle` | spigoli 3, piede tondo | 32,2 cm³ |
 | `Base_PadRiposo`, `Base_PadFinecorsa` (TPU) | — | 1,0 / 0,9 cm³ |
@@ -113,6 +116,28 @@ nuovo. Non servono attrezzi.
   contro faccia (facce radiali).
 - Il potenziometro non riceve né l'urto di fine corsa né la tirata dell'elastico.
 
+## Barra sul dorso e bottone arcade
+Sopra il dorso della mano c'è una barra curva (`Acc_Barra`). Alzando il dorso la si spinge in su, e la barra preme un
+bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
+- **La barra è concentrica all'asse dell'acceleratore** (faccia sotto a 48 mm dall'asse, `BAR_R`). La mano gira attorno
+  allo stesso asse, quindi la distanza fra dorso e barra non cambia con il gas. La barra copre da 25° a sinistra a 50°
+  a destra della verticale (`BAR_PHI`), da y −28 a −4 (`BAR_Y`), cioè sopra le nocche.
+- **Torretta** stampata in un pezzo con `Acc_Supporto`: due guance ai lati e un pannello da 3 mm con il foro Ø30,2 per
+  l'aggancio a scatto. Il bottone è orizzontale, con il pulsante verso l'utente, e il corpo con il microswitch sporge
+  sopra il tetto del supporto. Tutta la torretta sta dietro y 26, quindi la manopola non la raggiunge mai.
+- **Leva:** la barra è il braccio di una leva incernierata fra le guance (vite M5×40 dal lato SX, avvitata nel foro da
+  4,2 mm della guancia DX, da filettare). Dietro la cerniera una costola tonda preme il centro del pulsante. Rapporto circa
+  2,6:1: il bottone scatta alzando la barra di circa 5 mm.
+- **Riposo:** il peso della barra e la molla del bottone tengono la leva appoggiata a un traversino fra le guance. A
+  riposo la costola sta a 0,3 mm dal pulsante.
+- **Fine corsa:** a 9,5° di leva (circa 9 mm alla barra) una coda sotto il mozzo batte sul tetto del supporto. Il
+  pulsante è premuto di circa 3 mm, e la spinta della mano finisce nel supporto, non nel bottone.
+- **Altezza:** è stimata, perché dipende dalla mano. Se la barra è troppo alta o troppo bassa si cambia `BAR_R` (e,
+  se serve, `BAR_Y`) e si ristampa solo `Acc_Barra`.
+- La leva viaggia con tutto il gruppo acceleratore sul braccio del freno: frenando, barra e mano restano allineate.
+- `check_meccanica.py` verifica che la barra sia libera a riposo, che a fine corsa tocchi solo il bottone e la battuta,
+  e a che angolo la manopola la urterebbe (52°, oltre la corsa di 40°).
+
 ## Componenti da acquistare
 | Q.tà | Componente |
 |---|---|
@@ -124,6 +149,8 @@ nuovo. Non servono attrezzi.
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
 | 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Fre_ViteBlocco`: fissa il tenone del blocco acceleratore nella forcella in cima al braccio) |
 | 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Base_ViteTensione`: tendimolla) |
+| 1 | Vite M5×40 (`Acc_PernoBarra`: cerniera della barra sul dorso, avvitata nella guancia DX) |
+| 1 | Bottone arcade Sanwa OBSF-30 (o compatibile Ø30 a scatto, pannello 3 mm) |
 | 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 13 mm, L0 gancio-gancio 48 mm, **rigidità 5 N/mm**, **carico massimo ≥ 125 N**, **allungamento ammesso ≥ 25 mm** (con il tendimolla al massimo arrivano a +24,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
 | 12 | Viti da legno 4×16 |
@@ -131,7 +158,7 @@ nuovo. Non servono attrezzi.
 
 ## Parti da stampare
 `Base_Culla`, `Base_SupportoPot_Freno`, `Base_AncoraMolle`, `Base_Carrello`, `Base_Pomello`, `Base_PadRiposo` e `Base_PadFinecorsa` (in TPU),
-`Acc_Supporto`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
+`Acc_Supporto` (con la torretta del bottone), `Acc_Barra`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
 4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B`.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.
 

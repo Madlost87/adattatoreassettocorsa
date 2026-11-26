@@ -5,7 +5,8 @@ Per ogni posa riporta le coppie (parte mobile, parte ferma) che si compenetrano,
 le battute progettate (contatti voluti). Alla fine riporta il gioco ai finecorsa.
 """
 import bpy, math, itertools
-from mathutils import Vector
+from mathutils import Vector, Matrix
+BAR_STOP = 9.5
 from mathutils.bvhtree import BVHTree
 
 D = bpy.data
@@ -39,6 +40,8 @@ OK = {frozenset(p) for p in [
     ('Acc_Distanziale_A', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_B'),
     ('Acc_Distanziale_B', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
     ('Acc_Tamburo', 'Acc_Elastico'), ('Acc_Tamburo', 'Acc_Supporto')]}
+OK_BARRA = {frozenset(p) for p in [('Acc_Barra', 'Acc_PernoBarra'), ('Acc_Supporto', 'Acc_PernoBarra'),
+                                   ('Acc_Supporto', 'Acc_Bottone')]}   # cerniera, vite avvitata, bottone a scatto
 
 
 def trees():
@@ -57,7 +60,8 @@ def pose(b, a):
 
 
 problems = 0
-for b, a in itertools.product((0, 10, 20, 30), (0, 30, 60, 90)):
+AC0 = math.degrees(acc.constraints[0].max_y)
+for b, a in itertools.product((0, 10, 20, 30), [round(AC0 * k / 3, 1) for k in range(4)]):
     pose(b, a)
     T = trees()
     bad = []
@@ -69,7 +73,7 @@ for b, a in itertools.product((0, 10, 20, 30), (0, 30, 60, 90)):
             if T[m].overlap(T[s]):
                 bad.append(f"{m} x {s}")
     problems += len(bad)
-    print(f"freno {b:2d}°  acc {a:2d}°: " + ("OK" if not bad else "; ".join(sorted(set(bad)))))
+    print(f"freno {b:2d}°  acc {a:4.1f}°: " + ("OK" if not bad else "; ".join(sorted(set(bad)))))
 
 # finecorsa: con i vincoli disattivati le battute devono toccare solo appena oltre la corsa
 for e in (fre, acc):
@@ -145,4 +149,34 @@ OK_FIX = {frozenset(p) for p in [('Base_Culla', 'Base_PadRiposo'), ('Base_Culla'
 for x, y in itertools.combinations(FIX, 2):
     if frozenset((x, y)) not in OK_FIX and T[x].overlap(T[y]):
         problems += 1; print(f"parti fisse sovrapposte: {x} x {y}")
+# barra sul dorso: leva attorno alla cerniera (non e' nel rig). A riposo libera; a BAR_STOP la coda tocca il tetto
+# del supporto, appena prima no; il pulsante viene premuto di ~3 mm (qui il bottone e' rigido: deve toccare)
+bar = D.objects['Acc_Barra']; mw0 = bar.matrix_world.copy()
+CERN = Vector((0, 32.5, 28.0)) * 0.001
+def leva(deg):
+    bar.matrix_world = (Matrix.Translation(CERN) @ Matrix.Rotation(math.radians(-deg), 4, 'X') @ Matrix.Translation(-CERN)) @ mw0
+    bpy.context.view_layer.update()
+from mathutils import Matrix
+for deg, attesi in ((0, set()), (BAR_STOP - 0.5, {'Acc_Bottone'}), (BAR_STOP + 0.5, {'Acc_Bottone', 'Acc_Supporto'})):
+    leva(deg); T = trees()
+    tocca = {n for n in ALL if n != 'Acc_Barra' and frozenset(('Acc_Barra', n)) not in OK_BARRA and T['Acc_Barra'].overlap(T[n])}
+    ok = tocca == attesi
+    problems += 0 if ok else 1
+    print(f"barra {deg:4.1f}°: tocca {sorted(tocca) or 'niente'} " + ("OK" if ok else f"ATTESO {sorted(attesi) or 'niente'}"))
+leva(0); bar.matrix_world = mw0
+# fin dove puo' girare la manopola prima di urtare la barra
+pose(0, 0)
+for c in acc.constraints:
+    c.mute = True
+lim = None
+for a in range(0, 91, 2):
+    pose(0, a); T = trees()
+    if T['Acc_Manopola'].overlap(T['Acc_Barra']):
+        lim = a; break
+for c in acc.constraints:
+    c.mute = False
+pose(0, 0)
+print(f"manopola contro barra: {'urta a ' + str(lim) + '°' if lim is not None else 'mai fino a 90°'} (corsa gas {AC0:.0f}°)")
+if lim is not None and lim <= AC0:
+    problems += 1
 print("TOTALE collisioni impreviste:", problems)

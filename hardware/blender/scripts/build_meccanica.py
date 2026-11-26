@@ -8,7 +8,7 @@ Oggetti con prefisso:  Base_ = fissi (multistrato + parti stampate della base)
                        Fre_  = freno (ruota attorno all'asse X del perno)
                        Acc_  = acceleratore (ruota attorno all'asse Y, montato sul braccio freno)
 Custom property "acquisto" = True sui componenti commerciali.
-Per provare i movimenti ruota gli empty Fre_Rotazione (X, 0..-30°) e Acc_Rotazione (Y, 0..90°).
+Per provare i movimenti ruota gli empty Fre_Rotazione (X, 0..-30°) e Acc_Rotazione (Y, 0..ACC_CORSA).
 """
 import bpy, bmesh, math
 from mathutils import Vector, Matrix
@@ -25,7 +25,7 @@ PLY = 18.0                     # spessore multistrato
 TOL = 0.75                     # gioco sui fori (diametro)
 SEAT = 22.15                   # sede cuscinetto 608 (forzamento leggero)
 FRENO_CORSA = 30.0             # gradi, in avanti
-ACC_CORSA = 90.0               # gradi, orario visto dall'utente
+ACC_CORSA = 40.0               # gradi, orario visto dall'utente (oltre ~50 la manopola urta la barra sul dorso)
 # ritorno freno: due molle a TRAZIONE dietro il braccio (lato utente), tirano il braccio verso l'utente
 MOLLA_X = (-27.5, 27.5)        # molle ai lati del braccio, agganciate alle estremita' dei perni
 MOLLA_R = 6.5                  # molla OD13 (foro dei ganci >= 9 per il perno M8)
@@ -155,12 +155,12 @@ def put(name, bm, coll_name, color, buy=False):
     return o
 
 
-def apply_bool(o, bms, op):
+def apply_bool(o, bms, op, solver='EXACT'):
     tmp = []
     for bm in bms:
         me = D.meshes.new('_bool'); bm.to_mesh(me); bm.free()
         t = D.objects.new('_bool', me); bpy.context.scene.collection.objects.link(t); tmp.append(t)
-        m = o.modifiers.new('b', 'BOOLEAN'); m.operation = op; m.object = t; m.solver = 'EXACT'
+        m = o.modifiers.new('b', 'BOOLEAN'); m.operation = op; m.object = t; m.solver = solver
     dg = bpy.context.evaluated_depsgraph_get()
     new = D.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
     o.modifiers.clear()
@@ -698,6 +698,71 @@ nx, nz = polar(NOTT_PHI, 10.5)
 put('Acc_Elastico', merge(*[rod((FUNGO[0], FUNGO[1] + d, -9.8), (nx, FUNGO[1] + d, nz), 0.9, 8) for d in (-1.3, 1.3)]),
     'Acceleratore', C_MOLLA, True)
 
+# ------------------------------------------------------------------ 4b. BARRA SUL DORSO + BOTTONE ARCADE
+# Alzando il dorso della mano si spinge in su una barra curva (concentrica all'asse acceleratore, quindi alla
+# stessa distanza dal dorso a ogni angolo di gas). La barra e' una leva incernierata su una torretta del supporto
+# (asse X, vite M5x40 avvitata nella guancia DX): la costola dietro la cerniera preme il pulsante di un bottone
+# Sanwa OBSF-30 montato a scatto, asse Y, nel pannello della torretta.
+#   - riposo: per gravita' e molla del bottone la leva appoggia la faccia anteriore sul traversino della torretta
+#   - fine corsa: la coda sotto il mozzo batte sul tetto del supporto (la spinta della mano non va nel bottone)
+BTN_Z, BTN_PAN = 48.0, 44.0               # asse del bottone (z) e faccia anteriore del pannello (y), pannello 3 mm
+BTN_HOLE = 30.2                           # foro a scatto Sanwa OBSF-30
+CER = (32.5, 28.0)                        # cerniera della leva (y, z)
+BAR_R, BAR_T = 48.0, 5.0                  # raggio della faccia sotto la barra dall'asse acceleratore, spessore
+BAR_Y = (-28.0, -4.0)                     # estensione della barra (sopra le nocche)
+BAR_PHI = (-25.0, 50.0)                   # gradi dalla verticale, + verso +X (dove va il dorso dando gas)
+BAR_STOP = 9.5                            # gradi di corsa della leva fino alla battuta (pulsante premuto ~3 mm)
+C_BTN = (0.85, 0.15, 0.15, 1)
+
+
+def ring_sector(r0, r1, t0, t1, n=40):
+    """Settore di corona nel piano XZ attorno all'asse acceleratore; t in gradi dalla verticale, + verso +X."""
+    pt = lambda r, t: (AX + r * math.sin(math.radians(t)), AZ + r * math.cos(math.radians(t)))
+    return [pt(r1, t0 + (t1 - t0) * k / n) for k in range(n + 1)] + [pt(r0, t1 - (t1 - t0) * k / n) for k in range(n + 1)]
+
+
+# torretta, unita al supporto: guance (sotto z 20.5 entrano nei fianchi del supporto), pannello, traversino di riposo
+# (vertici lontani dai piani del supporto y 28/39 e z 12.8: facce complanari rompono i booleani)
+GUA = soften([(26, 9.3), (26, 50), (33, 53), (41, 70), (50.7, 70), (50.7, 14.1), (39.6, 14.1), (27.4, 9.3)], 5.0,
+             {0: 1.0, 7: 1.0})
+PANNELLO = soften([(-20, 19.1), (20, 19.1), (20, 70), (-20, 70)], 7.0, {0: 0.5, 1: 0.5})
+tor = printed('_Torretta', 'Acceleratore', C_ACC,
+              prism(clip(GUA, (0, 20.5), (1, 20.5), True, 0), 'X', 16, 20),
+              union=[prism(clip(GUA, (0, 20.5), (1, 20.5), True, 0), 'X', -20, -16),
+                     prism(clip(GUA, (0, 20.5), (1, 20.5), False, -0.5), 'X', 14.3, 20),
+                     prism(clip(GUA, (0, 20.5), (1, 20.5), False, -0.5), 'X', -20, -14.3),
+                     prism(PANNELLO, 'Y', BTN_PAN, BTN_PAN + 3),
+                     box(-16.5, 16.5, 26, CER[0] - 3.2, 40, 47)],
+              r=2.0)
+apply_bool(sup, [bm_of(tor)], 'UNION', 'MANIFOLD')          # EXACT qui restituisce un pezzo vuoto
+remove('_Torretta')
+apply_bool(sup, [cyl('Y', (AX, BTN_Z), BTN_HOLE / 2, BTN_PAN - 1, BTN_PAN + 4, 64),
+                 cyl('Y', (AX, BTN_Z), 17.0, BTN_PAN - 3.5, BTN_PAN, 64),                      # ghiera del bottone
+                 cyl('X', CER, (5 + TOL) / 2, -21, -15, 24),                                   # passaggio vite (SX)
+                 cyl('X', CER, 4.2 / 2, 15, 21, 24)], 'DIFFERENCE')                            # foro da filettare M5 (DX)
+
+# leva: mozzo + coda + costola (faccia posteriore inclinata, non tocca il pulsante a fine corsa) + braccio + barra
+cy, cz = CER
+SPINA = [(cy - 3.0, cz - 2), (cy + 0.2, cz - 2), (cy + 0.2, 52), (cy - 1.5, 62), (cy - 3.0, 62)]
+COLLO = soften([(cy - 3.0, 48), (cy - 1.5, 63), (18, 64.5), (-2, 62), (BAR_Y[0] + 3, 58.5), (BAR_Y[0] + 3, 55),
+                (-2, 55.5), (18, 57.5)], 6.0)                      # braccio a collo di cigno, si assottiglia verso la barra
+barra = printed('Acc_Barra', 'Acceleratore', C_BTN,
+                cyl('X', CER, 6.5, -15.6, 15.6, 48),
+                union=[box(-10, 10, cy + 0.5, cy + 6.0, 21.2, cz),                                 # coda di fine corsa
+                       prism(SPINA, 'X', -12, 12),
+                       cyl('X', (cy - 0.8, BTN_Z), 2.0, -7, 7, 32),                               # costola sul pulsante
+                       prism(COLLO, 'X', -8, 8),                                                  # braccio
+                       prism(soften(ring_sector(BAR_R, BAR_R + BAR_T, *BAR_PHI), 2.4), 'Y', *BAR_Y)],   # barra sul dorso
+                r=2.0,
+                cut=[cyl('X', CER, (5 + TOL) / 2, -17, 17, 24)])
+# bottone Sanwa OBSF-30 a riposo: pulsante 24, ghiera 33, corpo a scatto e microswitch dietro al pannello
+put('Acc_Bottone', merge(cyl('Y', (AX, BTN_Z), 12, BTN_PAN - 10, BTN_PAN - 3, 48),
+                         cyl('Y', (AX, BTN_Z), 16.5, BTN_PAN - 3, BTN_PAN, 48),
+                         cyl('Y', (AX, BTN_Z), 14.5, BTN_PAN + 3, BTN_PAN + 24, 48),
+                         box(-6, 6, BTN_PAN + 24, BTN_PAN + 36, BTN_Z - 10, BTN_Z + 10)), 'Acceleratore', C_BTN, True)
+put('Acc_PernoBarra', merge(hexnut('X', CER, 8, 0.5, -23.5, -20), cyl('X', CER, 2.5, -20, 20, 24)),
+    'Acceleratore', C_ACQ, True)                                                                 # vite M5x40
+
 # ------------------------------------------------------------------ 5. rig di prova movimenti
 def empty(name, loc):
     e = D.objects.get(name) or D.objects.new(name, None)
@@ -721,7 +786,7 @@ ACC_ROT = ['Acc_Manopola', 'Acc_TestaVite', 'Acc_Flangia', 'Acc_Rondella', 'Acc_
 FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
            'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_TestaVite', 'Fre_ViteBlocco', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
            'Acc_Supporto', 'Acc_Cuscinetto_A', 'Acc_Cuscinetto_B', 'Acc_DadoPot', 'Acc_Potenziometro',
-           'Acc_Elastico']
+           'Acc_Elastico', 'Acc_Barra', 'Acc_Bottone', 'Acc_PernoBarra']
 for n in ACC_ROT:
     parent_keep(D.objects[n], acc)
 for n in FRE_ROT:

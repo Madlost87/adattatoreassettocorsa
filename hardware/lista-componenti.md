@@ -6,14 +6,15 @@
 - 2 × Potenziometro B10K lineare Ø16, albero 6 mm lungo 15 mm, boccola M7
 - 2 × Resistenza 1 kΩ
 - 2 × Condensatore ceramico 100 nF
-- 2 × Microswitch a leva (Omron V-156 / D2F)
+- 1 × Microswitch a leva (Omron V-156 / D2F)
+- 1 × Bottone arcade Sanwa OBSF-30
 - 1 × Cavo schermato 4 poli, 2 m
 - 1 × Filo AWG24 + guaina termorestringente
 - 4 × Cuscinetto 608ZZ
 - 4 × Vite M8×80 testa esagonale parzialmente filettata (DIN 931, 8.8)
 - 4 × Dado M8 autobloccante
 - 3 × Rondella M8
-- 2 × Vite M5×40
+- 3 × Vite M5×40
 - 2 × Dado M5 autobloccante
 - 2 × Rondella M5
 - 4 × Grano M3×5
@@ -37,6 +38,7 @@
 - Base_PadRiposo (TPU)
 - Base_PadFinecorsa (TPU)
 - Acc_Supporto
+- Acc_Barra
 - Acc_Tamburo
 - Acc_Giunto
 - Acc_Manopola
