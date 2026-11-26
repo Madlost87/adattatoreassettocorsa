@@ -40,8 +40,9 @@ OK = {frozenset(p) for p in [
     ('Acc_Distanziale_A', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_B'),
     ('Acc_Distanziale_B', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
     ('Acc_Tamburo', 'Acc_Elastico'), ('Acc_Tamburo', 'Acc_Supporto')]}
-OK_BARRA = {frozenset(p) for p in [('Acc_Barra', 'Acc_PernoBarra'), ('Acc_Supporto', 'Acc_PernoBarra'),
-                                   ('Acc_Supporto', 'Acc_Bottone')]}   # cerniera, vite avvitata, bottone a scatto
+OK_BARRA = {frozenset(p) for p in [('Acc_Barra', 'Acc_PernoBarra'), ('Acc_Torretta', 'Acc_PernoBarra'),
+                                   ('Acc_Torretta', 'Acc_Bottone'), ('Acc_Torretta', 'Acc_VitePiede')]}
+# cerniera, viti avvitate nella torretta, bottone a scatto
 
 
 def trees():
@@ -149,15 +150,21 @@ OK_FIX = {frozenset(p) for p in [('Base_Culla', 'Base_PadRiposo'), ('Base_Culla'
 for x, y in itertools.combinations(FIX, 2):
     if frozenset((x, y)) not in OK_FIX and T[x].overlap(T[y]):
         problems += 1; print(f"parti fisse sovrapposte: {x} x {y}")
-# barra sul dorso: leva attorno alla cerniera (non e' nel rig). A riposo libera; a BAR_STOP la coda tocca il tetto
-# del supporto, appena prima no; il pulsante viene premuto di ~3 mm (qui il bottone e' rigido: deve toccare)
+# torretta e vite del piede: appoggiate al supporto con gioco, non devono toccare nulla tranne le loro viti
+T = trees()
+for x in ('Acc_Torretta', 'Acc_VitePiede'):
+    tocca = sorted(n for n in ALL if n != x and frozenset((x, n)) not in OK_BARRA and T[x].overlap(T[n]))
+    problems += len(tocca)
+    print(f"{x}: " + ("libera" if not tocca else "tocca " + ", ".join(tocca)))
+# barra sul dorso: leva attorno alla cerniera (non e' nel rig). A riposo libera; a BAR_STOP le orecchie toccano le
+# battute della torretta, appena prima no; il pulsante viene premuto di ~3 mm (qui il bottone e' rigido: deve toccare)
 bar = D.objects['Acc_Barra']; mw0 = bar.matrix_world.copy()
 CERN = Vector((0, 32.5, 28.0)) * 0.001
 def leva(deg):
     bar.matrix_world = (Matrix.Translation(CERN) @ Matrix.Rotation(math.radians(-deg), 4, 'X') @ Matrix.Translation(-CERN)) @ mw0
     bpy.context.view_layer.update()
 from mathutils import Matrix
-for deg, attesi in ((0, set()), (BAR_STOP - 0.5, {'Acc_Bottone'}), (BAR_STOP + 0.5, {'Acc_Bottone', 'Acc_Supporto'})):
+for deg, attesi in ((0, set()), (BAR_STOP - 0.5, {'Acc_Bottone'}), (BAR_STOP + 0.5, {'Acc_Bottone', 'Acc_Torretta'})):
     leva(deg); T = trees()
     tocca = {n for n in ALL if n != 'Acc_Barra' and frozenset(('Acc_Barra', n)) not in OK_BARRA and T['Acc_Barra'].overlap(T[n])}
     ok = tocca == attesi

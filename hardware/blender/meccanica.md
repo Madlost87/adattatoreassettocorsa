@@ -70,7 +70,7 @@ viti da legno → 4,75), stesso gioco sul tenone nella forcella. Le sedi dei 608
 non un gioco, e con +0,75 il cuscinetto girerebbe nella sede.
 
 **Viteria unificata:** tutte le viti grosse sono M8×80 parzialmente filettate (perno freno, albero acceleratore,
-due perni delle molle), con dadi autobloccanti M8 uguali. Restano tre M5×40 uguali (blocco acceleratore, tendimolla, cerniera della barra sul dorso), i grani M3×5
+due perni delle molle), con dadi autobloccanti M8 uguali. Restano quattro M5×40 uguali (blocco acceleratore, tendimolla, cerniera della barra e piede della torretta), i grani M3×5
 e le viti da legno 4×16.
 
 ## Stile delle parti stampate (organico)
@@ -85,7 +85,8 @@ Tutte le parti stampate principali seguono lo stesso linguaggio morbido, generat
 | Parte | Raccordo | Volume |
 |---|---|---|
 | `Fre_Braccio` | profilo 12, asole 5, spigoli 2,5 | 80,9 cm³ |
-| `Acc_Supporto` (con torretta del bottone) | profilo 6, spigoli 2,5; torretta profilo 5, spigoli 2 | 63,7 cm³ |
+| `Acc_Supporto` | profilo 6, spigoli 2,5 | 50,3 cm³ |
+| `Acc_Torretta` | profilo 5, spigoli 2 | 16,1 cm³ |
 | `Acc_Barra` | collo 6, spigoli 2 | 18,7 cm³ |
 | `Base_Culla` | spigoli 3, piede tondo | 129,4 cm³ |
 | `Base_AncoraMolle` | spigoli 3, piede tondo | 32,2 cm³ |
@@ -122,20 +123,33 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 - **La barra è concentrica all'asse dell'acceleratore** (faccia sotto a 48 mm dall'asse, `BAR_R`). La mano gira attorno
   allo stesso asse, quindi la distanza fra dorso e barra non cambia con il gas. La barra copre da 25° a sinistra a 50°
   a destra della verticale (`BAR_PHI`), da y −28 a −4 (`BAR_Y`), cioè sopra le nocche.
-- **Torretta** stampata in un pezzo con `Acc_Supporto`: due guance ai lati e un pannello da 3 mm con il foro Ø30,2 per
+- **Torretta** (`Acc_Torretta`): un pezzo stampato a parte, che scavalca il supporto a forcella. **`Acc_Supporto` resta
+  intatto:** nessun foro e nessuna modifica. Il pezzo ha due guance ai lati e un pannello da 3 mm con il foro Ø30,2 per
   l'aggancio a scatto. Il bottone è orizzontale, con il pulsante verso l'utente, e il corpo con il microswitch sporge
   sopra il tetto del supporto. Tutta la torretta sta dietro y 26, quindi la manopola non la raggiunge mai.
+- **Fissaggio senza forare il supporto** (gioco 0,2 mm ovunque):
+  - una suola appoggia sul tetto, e un dentino scende nella finestra superiore del vano, già aperta. Il dentino tiene
+    la posizione avanti/indietro e laterale;
+  - le gambe scendono lungo i fianchi, e sotto il naso inclinato del supporto le attraversa una vite M5×40
+    (`Acc_VitePiede`), infilata da SX e avvitata nella gamba DX (foro da 4,2 mm da filettare). La vite sta a 0,35 mm
+    dallo scivolo. Se la torretta viene tirata in su, la vite preme sullo scivolo, che spinge il dentino contro la
+    faccia anteriore della finestra: si blocca da sola;
+  - montaggio: si appoggia la torretta dall'alto, si infila la vite del piede, poi si monta la leva con la sua vite.
+    Le finestre laterali del vano restano libere per cambiare l'elastico.
 - **Leva:** la barra è il braccio di una leva incernierata fra le guance (vite M5×40 dal lato SX, avvitata nel foro da
   4,2 mm della guancia DX, da filettare). Dietro la cerniera una costola tonda preme il centro del pulsante. Rapporto circa
   2,6:1: il bottone scatta alzando la barra di circa 5 mm.
 - **Riposo:** il peso della barra e la molla del bottone tengono la leva appoggiata a un traversino fra le guance. A
   riposo la costola sta a 0,3 mm dal pulsante.
-- **Fine corsa:** a 9,5° di leva (circa 9 mm alla barra) una coda sotto il mozzo batte sul tetto del supporto. Il
-  pulsante è premuto di circa 3 mm, e la spinta della mano finisce nel supporto, non nel bottone.
+- **Fine corsa:** a 9,5° di leva (circa 9 mm alla barra), due orecchie della leva battono su due battute della
+  torretta, ai lati del pulsante. Il pulsante è premuto di circa 3 mm, e la spinta della mano non va nel bottone.
+  Le battute stanno lontane dalla cerniera, così la torretta riceve solo la forza della mano (con una battuta vicina
+  alla cerniera la tirerebbe in su di circa 9 volte tanto).
 - **Altezza:** è stimata, perché dipende dalla mano. Se la barra è troppo alta o troppo bassa si cambia `BAR_R` (e,
   se serve, `BAR_Y`) e si ristampa solo `Acc_Barra`.
 - La leva viaggia con tutto il gruppo acceleratore sul braccio del freno: frenando, barra e mano restano allineate.
-- `check_meccanica.py` verifica che la barra sia libera a riposo, che a fine corsa tocchi solo il bottone e la battuta,
+- `check_meccanica.py` verifica che torretta e vite del piede non tocchino il supporto, che la barra sia libera a
+  riposo, che a fine corsa tocchi solo il bottone e le battute,
   e a che angolo la manopola la urterebbe (52°, oltre la corsa di 40°).
 
 ## Componenti da acquistare
@@ -149,7 +163,7 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 | 2 | Potenziometri B10K lineari Ø16, albero 6 mm **lungo 15 mm** (o 20 accorciato a 15), boccola M7 con dado |
 | 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Fre_ViteBlocco`: fissa il tenone del blocco acceleratore nella forcella in cima al braccio) |
 | 1 | Vite M5×40 + dado autobloccante M5 + rondella M5 (`Base_ViteTensione`: tendimolla) |
-| 1 | Vite M5×40 (`Acc_PernoBarra`: cerniera della barra sul dorso, avvitata nella guancia DX) |
+| 2 | Viti M5×40 (`Acc_PernoBarra`: cerniera della barra; `Acc_VitePiede`: fissa la torretta sotto il naso del supporto). Si avvitano nella torretta, senza dado |
 | 1 | Bottone arcade Sanwa OBSF-30 (o compatibile Ø30 a scatto, pannello 3 mm) |
 | 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 13 mm, L0 gancio-gancio 48 mm, **rigidità 5 N/mm**, **carico massimo ≥ 125 N**, **allungamento ammesso ≥ 25 mm** (con il tendimolla al massimo arrivano a +24,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
@@ -158,7 +172,7 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 
 ## Parti da stampare
 `Base_Culla`, `Base_SupportoPot_Freno`, `Base_AncoraMolle`, `Base_Carrello`, `Base_Pomello`, `Base_PadRiposo` e `Base_PadFinecorsa` (in TPU),
-`Acc_Supporto` (con la torretta del bottone), `Acc_Barra`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
+`Acc_Supporto`, `Acc_Torretta`, `Acc_Barra`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola`, `Acc_Flangia`, `Acc_Rondella`, `Fre_Braccio`,
 4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B`.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.
 

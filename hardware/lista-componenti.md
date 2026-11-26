@@ -14,7 +14,7 @@
 - 4 × Vite M8×80 testa esagonale parzialmente filettata (DIN 931, 8.8)
 - 4 × Dado M8 autobloccante
 - 3 × Rondella M8
-- 3 × Vite M5×40
+- 4 × Vite M5×40
 - 2 × Dado M5 autobloccante
 - 2 × Rondella M5
 - 4 × Grano M3×5
@@ -38,6 +38,7 @@
 - Base_PadRiposo (TPU)
 - Base_PadFinecorsa (TPU)
 - Acc_Supporto
+- Acc_Torretta
 - Acc_Barra
 - Acc_Tamburo
 - Acc_Giunto

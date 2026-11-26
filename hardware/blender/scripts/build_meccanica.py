@@ -702,16 +702,16 @@ put('Acc_Elastico', merge(*[rod((FUNGO[0], FUNGO[1] + d, -9.8), (nx, FUNGO[1] + 
 # Alzando il dorso della mano si spinge in su una barra curva (concentrica all'asse acceleratore, quindi alla
 # stessa distanza dal dorso a ogni angolo di gas). La barra e' una leva incernierata su una torretta del supporto
 # (asse X, vite M5x40 avvitata nella guancia DX): la costola dietro la cerniera preme il pulsante di un bottone
-# Sanwa OBSF-30 montato a scatto, asse Y, nel pannello della torretta.
+# Sanwa OBSF-30 montato a scatto, asse Y, nel pannello della torretta (pezzo a parte, il supporto resta intatto).
 #   - riposo: per gravita' e molla del bottone la leva appoggia la faccia anteriore sul traversino della torretta
-#   - fine corsa: la coda sotto il mozzo batte sul tetto del supporto (la spinta della mano non va nel bottone)
+#   - fine corsa: due orecchie della leva battono su due battute della torretta (la spinta non va nel bottone)
 BTN_Z, BTN_PAN = 48.0, 44.0               # asse del bottone (z) e faccia anteriore del pannello (y), pannello 3 mm
 BTN_HOLE = 30.2                           # foro a scatto Sanwa OBSF-30
 CER = (32.5, 28.0)                        # cerniera della leva (y, z)
 BAR_R, BAR_T = 48.0, 5.0                  # raggio della faccia sotto la barra dall'asse acceleratore, spessore
 BAR_Y = (-28.0, -4.0)                     # estensione della barra (sopra le nocche)
 BAR_PHI = (-25.0, 50.0)                   # gradi dalla verticale, + verso +X (dove va il dorso dando gas)
-BAR_STOP = 9.5                            # gradi di corsa della leva fino alla battuta (pulsante premuto ~3 mm)
+BAR_STOP = 9.5                            # gradi di corsa della leva fino alle battute (pulsante premuto ~3 mm)
 C_BTN = (0.85, 0.15, 0.15, 1)
 
 
@@ -721,38 +721,63 @@ def ring_sector(r0, r1, t0, t1, n=40):
     return [pt(r1, t0 + (t1 - t0) * k / n) for k in range(n + 1)] + [pt(r0, t1 - (t1 - t0) * k / n) for k in range(n + 1)]
 
 
-# torretta, unita al supporto: guance (sotto z 20.5 entrano nei fianchi del supporto), pannello, traversino di riposo
-# (vertici lontani dai piani del supporto y 28/39 e z 12.8: facce complanari rompono i booleani)
-GUA = soften([(26, 9.3), (26, 50), (33, 53), (41, 70), (50.7, 70), (50.7, 14.1), (39.6, 14.1), (27.4, 9.3)], 5.0,
-             {0: 1.0, 7: 1.0})
-PANNELLO = soften([(-20, 19.1), (20, 19.1), (20, 70), (-20, 70)], 7.0, {0: 0.5, 1: 0.5})
-tor = printed('_Torretta', 'Acceleratore', C_ACC,
-              prism(clip(GUA, (0, 20.5), (1, 20.5), True, 0), 'X', 16, 20),
-              union=[prism(clip(GUA, (0, 20.5), (1, 20.5), True, 0), 'X', -20, -16),
-                     prism(clip(GUA, (0, 20.5), (1, 20.5), False, -0.5), 'X', 14.3, 20),
-                     prism(clip(GUA, (0, 20.5), (1, 20.5), False, -0.5), 'X', -20, -14.3),
+# torretta: pezzo stampato a parte, appoggiato sul supporto (che resta intatto) e fissato senza forarlo:
+#   - suola sul tetto + dentino nella finestra superiore del vano (posizione in x e y)
+#   - gambe lungo i fianchi del supporto, attraversate sotto il naso inclinato da una vite M5x40 (Acc_VitePiede):
+#     tirando in su, la vite spinge sullo scivolo del naso, che porta il dentino contro la faccia anteriore della finestra
+G = 0.2                                   # gioco fra torretta e supporto
+GX = 16.0 + G                             # faccia interna delle guance
+def _sotto_naso(y):
+    """z della faccia inferiore del naso del supporto, misurata sulla mesh (raggio verso l'alto)."""
+    me = sup.data
+    bvh = BVHTree.FromPolygons([v.co for v in me.vertices], [p.vertices[:] for p in me.polygons])
+    hit = bvh.ray_cast(Vector((0, y, -40)) * MM, Vector((0, 0, 1)))
+    return hit[0].z / MM
+_p0, _p1 = Vector((31.0, _sotto_naso(31.0))), Vector((35.0, _sotto_naso(35.0)))
+_n = Vector(((_p1 - _p0).y, -(_p1 - _p0).x)).normalized()               # normale allo scivolo, verso il basso
+_n = _n if _n.y < 0 else -_n
+PIEDE = tuple((_p0 + _p1) / 2 + _n * (2.5 + 0.35))     # asse della vite sotto il naso (y, z), 0.35 dallo scivolo
+GUA = soften([(26, 15), (26, 50), (33, 53), (41, 70), (50.7, 70), (50.7, 14.1), (39.6, 14.1),
+              (36.5, 5.0), (36.5, PIEDE[1] - 6), (27.6, PIEDE[1] - 6), (27.6, 15)], 5.0, {0: 1.5, 10: 1.5})
+PANNELLO = soften([(-20.2, SUP_TOP + G), (20.2, SUP_TOP + G), (20.2, 70), (-20.2, 70)], 7.0, {0: 0.5, 1: 0.5})
+# battute di fine corsa: la faccia posteriore delle orecchie della leva ruotata di BAR_STOP attorno alla cerniera
+_r = lambda p: (CER[0] + (p[0] - CER[0]) * math.cos(math.radians(BAR_STOP)) + (p[1] - CER[1]) * math.sin(math.radians(BAR_STOP)),
+                CER[1] - (p[0] - CER[0]) * math.sin(math.radians(BAR_STOP)) + (p[1] - CER[1]) * math.cos(math.radians(BAR_STOP)))
+ORE = (CER[0] + 0.0, 54.0, 62.0)                        # orecchie della leva: faccia posteriore y, z0, z1
+FC = [_r((ORE[0], ORE[1])), _r((ORE[0], ORE[2])), (40.5, ORE[2] + 1), (40.5, ORE[1] - 1)]
+tor = printed('Acc_Torretta', 'Acceleratore', C_BTN,
+              prism(GUA, 'X', GX, GX + 4),
+              union=[prism(GUA, 'X', -GX - 4, -GX),
                      prism(PANNELLO, 'Y', BTN_PAN, BTN_PAN + 3),
-                     box(-16.5, 16.5, 26, CER[0] - 3.2, 40, 47)],
-              r=2.0)
-apply_bool(sup, [bm_of(tor)], 'UNION', 'MANIFOLD')          # EXACT qui restituisce un pezzo vuoto
-remove('_Torretta')
-apply_bool(sup, [cyl('Y', (AX, BTN_Z), BTN_HOLE / 2, BTN_PAN - 1, BTN_PAN + 4, 64),
-                 cyl('Y', (AX, BTN_Z), 17.0, BTN_PAN - 3.5, BTN_PAN, 64),                      # ghiera del bottone
-                 cyl('X', CER, (5 + TOL) / 2, -21, -15, 24),                                   # passaggio vite (SX)
-                 cyl('X', CER, 4.2 / 2, 15, 21, 24)], 'DIFFERENCE')                            # foro da filettare M5 (DX)
+                     box(-GX - 0.5, GX + 0.5, 39.5, BTN_PAN + 1, SUP_TOP + G, SUP_TOP + G + 2.5),        # suola
+                     box(-GX - 0.5, GX + 0.5, 26, CER[0] - 3.2, 40, 47),                               # traversino di riposo
+                     prism(FC, 'X', 12.8, GX + 0.5), prism(FC, 'X', -GX - 0.5, -12.8),                 # battute
+                     cyl('X', PIEDE, 4.5, GX + 3, GX + 6, 32)],                                         # boss per il filetto
+              post=[box(-8.6, 8.6, 39.3, 43.5, 17.6, SUP_TOP + G + 0.5)],                              # dentino
+              r=2.0,
+              cut=[cyl('Y', (AX, BTN_Z), BTN_HOLE / 2, BTN_PAN - 1, BTN_PAN + 4, 64),
+                   cyl('Y', (AX, BTN_Z), 17.0, BTN_PAN - 3.5, BTN_PAN, 64),                          # ghiera del bottone
+                   cyl('X', CER, (5 + TOL) / 2, -GX - 5, -GX + 1, 24),                               # cerniera: passaggio (SX)
+                   cyl('X', CER, 4.2 / 2, GX - 1, GX + 5, 24),                                       # cerniera: da filettare M5 (DX)
+                   cyl('X', PIEDE, (5 + TOL) / 2, -GX - 5, -GX + 1, 24),                             # vite del piede (SX)
+                   cyl('X', PIEDE, 4.2 / 2, GX - 1, GX + 7, 24)])                                    # vite del piede (DX)
+put('Acc_VitePiede', merge(hexnut('X', PIEDE, 8, 0.5, -GX - 7.5, -GX - 4), cyl('X', PIEDE, 2.5, -GX - 4, -GX + 36, 24)),
+    'Acceleratore', C_ACQ, True)                                                                 # vite M5x40
 
-# leva: mozzo + coda + costola (faccia posteriore inclinata, non tocca il pulsante a fine corsa) + braccio + barra
+# leva: mozzo + costola (faccia posteriore inclinata, non tocca il pulsante a fine corsa) + orecchie di fine corsa
+#       + braccio + barra. Tutte le battute sono sulla torretta: la spinta della mano non va nel bottone.
 cy, cz = CER
 SPINA = [(cy - 3.0, cz - 2), (cy + 0.2, cz - 2), (cy + 0.2, 52), (cy - 1.5, 62), (cy - 3.0, 62)]
 COLLO = soften([(cy - 3.0, 48), (cy - 1.5, 63), (18, 64.5), (-2, 62), (BAR_Y[0] + 3, 58.5), (BAR_Y[0] + 3, 55),
                 (-2, 55.5), (18, 57.5)], 6.0)                      # braccio a collo di cigno, si assottiglia verso la barra
 barra = printed('Acc_Barra', 'Acceleratore', C_BTN,
                 cyl('X', CER, 6.5, -15.6, 15.6, 48),
-                union=[box(-10, 10, cy + 0.5, cy + 6.0, 21.2, cz),                                 # coda di fine corsa
-                       prism(SPINA, 'X', -12, 12),
+                union=[prism(SPINA, 'X', -12, 12),
                        cyl('X', (cy - 0.8, BTN_Z), 2.0, -7, 7, 32),                               # costola sul pulsante
                        prism(COLLO, 'X', -8, 8),                                                  # braccio
                        prism(soften(ring_sector(BAR_R, BAR_R + BAR_T, *BAR_PHI), 2.4), 'Y', *BAR_Y)],   # barra sul dorso
+                post=[box(11.5, 15.4, cy - 3.0, ORE[0], ORE[1], ORE[2]),                          # orecchie (fuori dal
+                      box(-15.4, -11.5, cy - 3.0, ORE[0], ORE[1], ORE[2])],                       # pulsante, vive)
                 r=2.0,
                 cut=[cyl('X', CER, (5 + TOL) / 2, -17, 17, 24)])
 # bottone Sanwa OBSF-30 a riposo: pulsante 24, ghiera 33, corpo a scatto e microswitch dietro al pannello
@@ -760,7 +785,7 @@ put('Acc_Bottone', merge(cyl('Y', (AX, BTN_Z), 12, BTN_PAN - 10, BTN_PAN - 3, 48
                          cyl('Y', (AX, BTN_Z), 16.5, BTN_PAN - 3, BTN_PAN, 48),
                          cyl('Y', (AX, BTN_Z), 14.5, BTN_PAN + 3, BTN_PAN + 24, 48),
                          box(-6, 6, BTN_PAN + 24, BTN_PAN + 36, BTN_Z - 10, BTN_Z + 10)), 'Acceleratore', C_BTN, True)
-put('Acc_PernoBarra', merge(hexnut('X', CER, 8, 0.5, -23.5, -20), cyl('X', CER, 2.5, -20, 20, 24)),
+put('Acc_PernoBarra', merge(hexnut('X', CER, 8, 0.5, -GX - 7.5, -GX - 4), cyl('X', CER, 2.5, -GX - 4, -GX + 36, 24)),
     'Acceleratore', C_ACQ, True)                                                                 # vite M5x40
 
 # ------------------------------------------------------------------ 5. rig di prova movimenti
@@ -786,7 +811,7 @@ ACC_ROT = ['Acc_Manopola', 'Acc_TestaVite', 'Acc_Flangia', 'Acc_Rondella', 'Acc_
 FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
            'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_TestaVite', 'Fre_ViteBlocco', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
            'Acc_Supporto', 'Acc_Cuscinetto_A', 'Acc_Cuscinetto_B', 'Acc_DadoPot', 'Acc_Potenziometro',
-           'Acc_Elastico', 'Acc_Barra', 'Acc_Bottone', 'Acc_PernoBarra']
+           'Acc_Elastico', 'Acc_Torretta', 'Acc_VitePiede', 'Acc_Barra', 'Acc_Bottone', 'Acc_PernoBarra']
 for n in ACC_ROT:
     parent_keep(D.objects[n], acc)
 for n in FRE_ROT:
