@@ -58,7 +58,7 @@ Per provare i movimenti in Blender si ruotano gli empty **Fre_Rotazione** (asse 
 | Asse | Supporto | Bloccaggio |
 |---|---|---|
 | Perno freno (vite M8×80) | 2 × 608ZZ nelle spalle della `Base_Culla` | pacco serrato fra la testa della vite (lato DX) e il dado autobloccante (lato SX): testa, distanziale, cuscinetto, distanziale, braccio, distanziale, cuscinetto, distanziale, rondella, dado. La punta prosegue per 6 mm nel manicotto del potenziometro. Il perno gira insieme al braccio. Il cuscinetto DX lavora sul gambo liscio, quello SX ha 4 mm su 7 sul filetto (inizia 22 mm prima della punta). |
-| Albero acceleratore (vite M8×80) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: manopola, distanziale, cuscinetto, tamburo, cuscinetto, distanziale, dado. Il dado deve stare sul tratto filettato: con la M8×80 (b = 22 mm) il filetto inizia 58 mm sotto la testa, prima della faccia di serraggio. Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
+| Albero acceleratore (vite M8×100) | 2 × 608ZZ in `Acc_Supporto`, a 35 mm di distanza | pacco serrato dalla testa della vite al dado: adattatore della manopola, distanziale stampato `Acc_Distanziale_C` (21 mm, per fare spazio alle dita), distanziale A, cuscinetto, tamburo, cuscinetto, distanziale, dado. Il dado deve stare sul tratto filettato: con la M8×100 (b = 22 mm) il filetto inizia 78 mm sotto la testa, prima della faccia di serraggio (il cuscinetto posteriore ha 1,2 mm su 7 sul filetto). Il gambo liscio lavora nei cuscinetti; la spinta della frenata passa assialmente al cuscinetto anteriore. |
 
 **Manicotti (al posto dei giunti flessibili):** stampati, Ø16 × 16 mm. Da un lato un foro da 8 profondo 8 per
 l'M8, dall'altro un foro da 6 profondo 7 per l'albero del potenziometro, con due grani M3 (fori da 2,5 da
@@ -66,11 +66,11 @@ maschiare). Il potenziometro è fissato nella stessa parte che porta i cuscinett
 garantito dalla stampa e non serve un giunto flessibile.
 
 **Tolleranze:** fori +0,75 mm sul diametro (M8 → 8,75, M5 → 5,75, alberi dei potenziometri → 6,75, boccole M7 → 7,75,
-viti da legno → 4,75), stesso gioco sul tenone nella forcella. Le sedi dei 608 restano a Ø22,15 mm: sono un forzamento,
-non un gioco, e con +0,75 il cuscinetto girerebbe nella sede.
+viti da legno → 4,75), stesso gioco sul tenone nella forcella. Le sedi dei 608 sono a Ø23,15 mm (`SEAT`): a Ø22,15 i
+cuscinetti non entravano nei pezzi stampati con ugello 0.8 e layer 0,67, quindi +0,5 mm tutto intorno (prova del 28/11).
 
-**Viteria unificata:** tutte le viti grosse sono M8×80 parzialmente filettate (perno freno, albero acceleratore,
-due perni delle molle), con dadi autobloccanti M8 uguali. Restano due M5×40 uguali (tendimolla e cerniera della barra sul dorso) e una M5×50 (blocco acceleratore + torretta), i grani M3×5
+**Viteria unificata:** le viti grosse sono M8×80 parzialmente filettate (perno freno, due perni delle molle) più una
+M8×100 per l'albero acceleratore (allungato dal distanziale C), con dadi autobloccanti M8 uguali. Restano due M5×40 uguali (tendimolla e cerniera della barra sul dorso) e una M5×50 (blocco acceleratore + torretta), i grani M3×5
 e le viti da legno 4×16.
 
 ## Stile delle parti stampate (organico)
@@ -108,7 +108,7 @@ Ogni pezzo ha il suo orientamento di stampa nello script (`STAMPA` in `build_mec
 | `Acc_Tamburo` | in piedi, sulla testata anteriore | 67 / 66 | gradino di 1,5 mm alla base del cono |
 | `Base_AncoraMolle` | dritta, sul piede | 484 / 21 (prima 830) | fascia superiore del tunnel larga 10 mm (serve per il dado del carrello), asole del perno |
 | `Base_Carrello` | sul fondo, tetto a capanna in alto | 209 / 52 | fori |
-| `Acc_Manopola` | sul fianco destro | 1158 / 179 | lamina curva: servono supporti sotto la S, pochi ponti |
+| `Acc_Manopola` | sul fianco destro | 1995 / 324 | lamina curva: servono supporti sotto la S, pochi ponti |
 | `Base_Culla` | dritta, sul piede | 319 / 107 | sedi 608 orizzontali (tonde) |
 | altri | — | < 100 | distanziali, pad, flangia, rondella, manicotti, pomello |
 
@@ -154,10 +154,16 @@ collezione nascosta `Archivio` (`Acc_Manopola_originale`, `Acc_Flangia_originale
   le dita, e il bordo anteriore si arrotola fino al mozzo. In pianta è un rettangolo largo 112 mm con gli angoli
   raccordati: dietro raggio 25 (`MAN_RR`), davanti 14. Ha una bombatura trasversale di 2,5 mm e un foro ovale per il
   pollice (26×19 mm, a sinistra sulla rampa, bordo raccordato). È lunga 80 mm in Y.
-- **Posizione e vite:** la manopola sta nella posizione originale (`MAN_DY` = 0; con un valore negativo avanza verso
-  l'utente). Un mozzo conico (Ø22 → Ø14) va dal retro dell'uncino al distanziale A, e un collarino davanti
-  all'uncino riporta l'appoggio della testa a y 11,8 come la vecchia flangia. Il bullone resta la M8×80 di sempre, e
-  si infila dal foro Ø18 sull'asse, nella rampa.
+- **Posizione e vite:** fra l'adattatore e il distanziale A c'è un distanziale stampato `Acc_Distanziale_C`, Ø22 × 21
+  mm: è lungo come i 3 cuscinetti 608 provati come spessori il 5/12 (le dita non ci stavano). Manopola, barra sul
+  dorso e testa della vite arretrano quindi di 21 mm (`SPESS_Y`, `MAN_DY` = −21). Il bullone è una M8×100.
+- **Adattatore (`Acc_Adattatore`) e manopola intercambiabile:** un blocco esagonale stampato (24 sul piano, lungo
+  19,4) si infila sulla M8 fra la testa e il distanziale C. Davanti ha la sede esagonale della testa (13,75 sul piano,
+  profonda 5,6), quindi per serrare l'albero basta stringere il dado posteriore. La manopola ha un mozzo Ø35,6 con
+  l'incastro esagonale (24,75) e si infila sull'adattatore. È tenuta da 2 viti da legno 4×16 dall'alto, a x = ±8
+  (passano accanto alla M8), con la testa svasata in una lamatura del mozzo. Per cambiare manopola si tolgono le 2
+  viti e la si sfila verso l'utente: l'albero resta montato. Una manopola nuova deve solo rispettare l'incastro
+  (`ADA_AF` + gioco) e i due fori (`ADA_VX`, `ADA_VY`).
 - **Spondina destra con il secondo bottone:** il bordo destro della lamina si piega in su (raggio 4) e diventa una
   spondina verticale. La cima è orizzontale e si raccorda davanti e dietro. Nella spondina, a 56 mm dall'asse, c'è un
   secondo Sanwa OBSF-30 con l'asse lungo X e il pulsante verso la mano. La ghiera è incassata di 2 mm, così il
@@ -203,7 +209,8 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 | Q.tà | Componente |
 |---|---|
 | 4 | Cuscinetti 608ZZ (8×22×7) |
-| 4 | Viti M8×80 testa esagonale **parzialmente filettata** (DIN 931, classe 8.8): perno freno, albero acceleratore, 2 perni molle |
+| 3 | Viti M8×80 testa esagonale **parzialmente filettata** (DIN 931, classe 8.8): perno freno, 2 perni molle |
+| 1 | Vite M8×100 testa esagonale parzialmente filettata (DIN 931, 8.8): albero acceleratore |
 | 4 | Dadi M8 autobloccanti |
 | 3 | Rondelle M8 |
 | 4 | Grani M3×5 (fissano i manicotti) |
@@ -214,14 +221,22 @@ bottone **Sanwa OBSF-30** (o compatibile da 30 mm a scatto).
 | 2 | Bottoni arcade Sanwa OBSF-30 (o compatibili Ø30 a scatto, pannello 3 mm): uno nella torretta (barra sul dorso), uno nella spondina della manopola |
 | 2 | Molle a trazione uguali, con ganci per perno M8 (foro gancio ≥ 9 mm): Ø esterno 13 mm, L0 gancio-gancio 48 mm, **rigidità 5 N/mm**, **carico massimo ≥ 125 N**, **allungamento ammesso ≥ 25 mm** (con il tendimolla al massimo arrivano a +24,5) |
 | 2+ | Elastici per capelli piccoli in gomma (Ø circa 10–15 mm) oppure O-ring NBR 10×1,5: uno montato, gli altri di ricambio |
-| 12 | Viti da legno 4×16 |
-| 1 | Multistrato 18 mm, 134×147 mm |
+| 14 | Viti da legno 4×16 (12 per la piastra, 2 per la manopola sull'adattatore) |
+| 1 | Piastra di base stampata `Base_Piastra`, 134×147×12 mm (sostituisce il multistrato) |
 
 ## Parti da stampare
 `Base_Culla`, `Base_SupportoPot_Freno`, `Base_AncoraMolle`, `Base_Carrello`, `Base_Pomello`, `Base_PadRiposo` e `Base_PadFinecorsa` (in TPU),
 `Acc_Supporto`, `Acc_Torretta`, `Acc_Barra`, `Acc_Tamburo`, `Acc_Giunto`, `Fre_Giunto` (manicotti), `Acc_Manopola` (con il mozzo), `Fre_Braccio`,
-4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B`.
+4 distanziali `Fre_Distanziale_*`, `Acc_Distanziale_A/B/C`.
 Sono tutte mesh chiuse (manifold), esportabili per lo slicer.
+Gli STL, un file per pezzo, già orientati per la stampa (in mm, centrati, appoggiati a z = 0), si rigenerano in
+`hardware/stl/` con `blender -b hardware/blender/asnuovagen.blend --python hardware/blender/scripts/export_stl.py`.
+Brim consigliato su `Acc_Torretta` e `Fre_Braccio` (alti ~100 mm su poco appoggio), `Acc_Tamburo` e i pad TPU (in piedi).
+`Acc_Manopola` esce con i microsupporti già nel file (ugello 0.8, layer 0,67, linea 1,0, profilo Orca `pla067ly`):
+costole verticali da una linea (1,2 mm) a griglia di 5 mm, solo dal piatto, un layer vuoto sotto il pezzo e 1 mm dalle
+pareti, sotto il mozzo svasate a piramide. Si sostiene solo ciò che sporge oltre 50° dalla verticale (le rampe a 45°
+no). In Orca: supporti dello slicer spenti, generatore pareti Arachne (o "rileva pareti sottili" con classic), brim.
+La versione senza costole è in `hardware/stl/senza_supporti/`. Quali pezzi le ricevono: `SUPPORTI` in `export_stl.py`.
 
 ## Da rivedere più avanti
 - Design estetico e verifica delle forze (spessori delle parti stampate).

@@ -9,8 +9,9 @@
 - 2 × Bottone arcade Sanwa OBSF-30
 - 1 × Cavo schermato 4 poli, 2 m
 - 1 × Filo AWG24 + guaina termorestringente
-- 4 × Cuscinetto 608ZZ
-- 4 × Vite M8×80 testa esagonale parzialmente filettata (DIN 931, 8.8)
+- 4 × Cuscinetto 608ZZ (foro 8, esterno 22, larghezza 7)
+- 3 × Vite M8×80 testa esagonale parzialmente filettata (DIN 931, 8.8)
+- 1 × Vite M8×100 testa esagonale parzialmente filettata (albero acceleratore)
 - 4 × Dado M8 autobloccante
 - 3 × Rondella M8
 - 2 × Vite M5×40
@@ -20,8 +21,8 @@
 - 4 × Grano M3×5
 - 2 × Molla a trazione con ganci per M8, Ø est. 13 mm, L0 48 mm, 5 N/mm, carico max ≥ 125 N, allungamento ≥ 25 mm
 - 3 × Elastico in gomma Ø 10–15 mm (o O-ring NBR 10×1,5)
-- 12 × Vite da legno 4×16
-- 1 × Multistrato 18 mm, 134×147 mm
+- 14 × Vite da legno 4×16 (12 per i pezzi sulla piastra, 2 per la manopola sull'adattatore)
+- 4 × Vite a testa svasata 4 mm (piastra sul banco, lunghezza secondo il banco)
 
 ## Da stampare
 - Fre_Braccio
@@ -30,6 +31,7 @@
 - Fre_Distanziale_DX_est
 - Fre_Distanziale_SX_int
 - Fre_Distanziale_SX_est
+- Base_Piastra
 - Base_Culla
 - Base_SupportoPot_Freno
 - Base_AncoraMolle
@@ -43,5 +45,7 @@
 - Acc_Tamburo
 - Acc_Giunto
 - Acc_Manopola
+- Acc_Adattatore
 - Acc_Distanziale_A
+- Acc_Distanziale_C (Ø22 × 21, al posto dei 3 cuscinetti di prova)
 - Acc_Distanziale_B

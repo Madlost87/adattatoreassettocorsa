@@ -37,6 +37,8 @@ OK = {frozenset(p) for p in [
     ('Fre_Distanziale_DX_est', 'Fre_Cuscinetto_DX'), ('Fre_Distanziale_SX_est', 'Fre_Cuscinetto_SX'),
     ('Fre_Giunto', 'Fre_Potenziometro'), ('Fre_Braccio', 'Fre_Molla'), ('Fre_PernoMolle', 'Fre_Molla'), ('Fre_Braccio', 'Base_PadRiposo'), ('Fre_Braccio', 'Base_PadFinecorsa'),
     ('Acc_Albero', 'Acc_Cuscinetto_A'), ('Acc_Albero', 'Acc_Cuscinetto_B'),
+    ('Acc_Distanziale_C', 'Acc_Distanziale_A'), ('Acc_Adattatore', 'Acc_Distanziale_C'), ('Acc_Adattatore', 'Acc_TestaVite'),
+    ('Acc_VitiManopola', 'Acc_Manopola'), ('Acc_VitiManopola', 'Acc_Adattatore'),
     ('Acc_Distanziale_A', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_B'),
     ('Acc_Distanziale_B', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
     ('Acc_Tamburo', 'Acc_Elastico'), ('Acc_Tamburo', 'Acc_Supporto')]}
@@ -137,7 +139,7 @@ pose(0, 0)
 import bmesh
 for n in ALL:
     o = D.objects[n]
-    if o.get('acquisto') or n == 'Base_Multistrato':
+    if o.get('acquisto'):
         continue
     bm = bmesh.new(); bm.from_mesh(o.data); v = bm.calc_volume() * 1e6
     nm = sum(1 for e in bm.edges if not e.is_manifold); bm.free()
@@ -145,7 +147,7 @@ for n in ALL:
         problems += 1; print(f"pezzo difettoso: {n} volume {v:.2f} cm3, spigoli aperti {nm}")
 # parti fisse fra loro (i pad stanno nelle tasche della culla: contatto voluto)
 T = trees()
-FIX = sorted(n for n in STATIC if not D.objects[n].get('acquisto') and n != 'Base_Multistrato')
+FIX = sorted(n for n in STATIC if not D.objects[n].get('acquisto') and n != 'Base_Piastra')
 OK_FIX = {frozenset(p) for p in [('Base_Culla', 'Base_PadRiposo'), ('Base_Culla', 'Base_PadFinecorsa')]}
 for x, y in itertools.combinations(FIX, 2):
     if frozenset((x, y)) not in OK_FIX and T[x].overlap(T[y]):
@@ -194,7 +196,7 @@ print("stampa (mm2):  pezzo                     sporgenze   di cui ponti")
 for n in sorted(ALL):
     o = D.objects[n]
     if 'stampa' not in o:
-        if not o.get('acquisto') and n != 'Base_Multistrato':
+        if not o.get('acquisto'):
             print(f"   {n}: orientamento di stampa non dichiarato"); problems += 1
         continue
     d = Vector(o['stampa']).normalized()

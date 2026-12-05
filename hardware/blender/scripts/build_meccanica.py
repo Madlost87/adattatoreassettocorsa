@@ -21,9 +21,8 @@ MM = 0.001
 PY, PZ = 53.5, -106.1          # asse perno freno (parallelo a X): braccio alto 99.4 (mozzo r14 -> forcella z -20.7)
 AX, AZ = 0.0, 4.3              # asse acceleratore (parallelo a Y)
 PT = PZ - 30.0                 # faccia superiore del multistrato
-PLY = 18.0                     # spessore multistrato
 TOL = 0.75                     # gioco sui fori (diametro)
-SEAT = 22.15                   # sede cuscinetto 608 (forzamento leggero)
+SEAT = 23.15                   # sede cuscinetto 608: 22.15 non entrava stampata (ugello 0.8), +0.5 tutto intorno
 FRENO_CORSA = 30.0             # gradi, in avanti
 ACC_CORSA = 40.0               # gradi, orario visto dall'utente (oltre ~50 la manopola urta la barra sul dorso)
 GX, TOR_T = 16.2, 4.0          # torretta del bottone: faccia interna delle guance (|x|) e spessore delle gambe
@@ -483,7 +482,12 @@ print(f"ancora molle y={ANCORA[0]:.1f} z={ANCORA[1]:.1f}   "
 
 # ------------------------------------------------------------------ 2. BASE (fissa)
 FC, AC_ = pot_chain(FRE_G0, -1), pot_chain(ACC_G0, 1)
-hole_wood = lambda x, y: cyl('Z', (x, y), (4 + TOL) / 2, PT - 1, PT + 7, 24)      # viti legno 4 mm
+VITI_BASE = []                                    # posizioni (x, y) delle viti 4x16 che fissano i pezzi alla piastra
+
+
+def hole_wood(x, y):                              # passaggio della vite nel piede del pezzo
+    VITI_BASE.append((x, y))
+    return cyl('Z', (x, y), (4 + TOL) / 2, PT - 1, PT + 7, 24)
 
 # Culla: spalle dei cuscinetti + ponte + labbro posteriore (riposo) + labbro anteriore (finecorsa), un solo pezzo.
 # Le facce dei labbri sono il braccio stesso sottratto lungo la corsa: copie allargate (gioco ~0.8 mm) per il
@@ -618,7 +622,22 @@ for sr in (REG_MIN, REG_S, REG_MAX):
     print(f"tendimolla {sr:+.0f} mm: " + "  ".join(f"{d}° {forza(d, sr)[0]:.1f} kg" for d in (0, 15, 30)) +
           f"   molle {forza(0, sr)[1]:.1f} -> {forza(FRENO_CORSA, sr)[1]:.1f} mm")
 
-put('Base_Multistrato', box(-84, 50, min(HY0 - 4, POM_Y - 3), CUL_Y1 + 4, PT - PLY, PT), 'Base', C_LEGNO)
+# Piastra di base stampata (al posto del multistrato): tutti i pezzi fissi ci si avvitano sopra con le stesse viti
+# 4x16 (piede da 5 + 11 nella piastra, fori ciechi: sotto resta chiusa). Quattro fori svasati negli angoli per
+# fissarla al banco/postazione.
+PIASTRA_T = 12.0                                  # spessore: con le 4x16 servono 11 mm di presa + un layer di fondo
+PIASTRA = (-84, 50, min(HY0 - 4, POM_Y - 3), CUL_Y1 + 4)
+_ob = D.objects.get('Base_Multistrato')
+if _ob:
+    D.objects.remove(_ob)
+_x0, _x1, _y0, _y1 = PIASTRA
+_ang = [(x, y) for x in (_x0 + 7, _x1 - 7) for y in (_y0 + 7, _y1 - 7)]
+printed('Base_Piastra', 'Base', C_BASE, rrect(_x0, _x1, _y0, _y1, PT - PIASTRA_T, PT, 8), r=1.5, floor=PT - PIASTRA_T,
+        cut=[cyl('Z', xy, 3.4 / 2, PT - 11.3, PT + 1, 24) for xy in VITI_BASE]                       # fori pilota
+            + [cyl('Z', xy, (4 + TOL) / 2, PT - PIASTRA_T - 1, PT + 1, 24) for xy in _ang]           # angoli
+            + [cone('Z', xy, (4 + TOL) / 2, 4.6, PT - 2.5, PT + 0.01, 24) for xy in _ang],         # svasatura
+        solver='MANIFOLD')
+print(f"piastra {_x1 - _x0:.0f} x {_y1 - _y0:.0f} x {PIASTRA_T:.0f} mm, {len(VITI_BASE)} fori per le viti dei pezzi")
 
 # ------------------------------------------------------------------ 3. FRENO
 # vite M8x80 TE parz. filettata: testa sul lato DX, dado sul lato SX, punta nel manicotto (filetto da x -26)
@@ -730,9 +749,18 @@ put('Fre_ViteBlocco', merge(hexnut('X', (M5_Y, M5_Z), 8, 0.5, _xg, _xg + 3.5), c
     'Freno', C_ACQ, True)
 put('Acc_Cuscinetto_A', tube('Y', (AX, AZ), 11, 4.05, 28, 35), 'Acceleratore', C_ACQ, True)
 put('Acc_Cuscinetto_B', tube('Y', (AX, AZ), 11, 4.05, 63, 70), 'Acceleratore', C_ACQ, True)
-put('Acc_TestaVite', hexnut('Y', (AX, AZ), 13, 0.5, 6.8, 11.8), 'Acceleratore', C_ACQ, True)
-put('Acc_Albero', cyl('Y', (AX, AZ), 4, 11.8, 91.8, 32), 'Acceleratore', C_ACQ, True)    # vite M8x80 TE parz. filettata (filetto da y 69.8)
+# distanziale fra adattatore della manopola e distanziale A, per fare spazio alle dita: lungo quanto i 3 cuscinetti
+# 608 provati il 5/12 (3 x 7 = 21), stesso Ø22. Manopola e testa della vite arretrano di SPESS_Y; vite M8x100.
+SPESS_Y = 21.0
+TESTA_Y = 11.8 - SPESS_Y                  # faccia d'appoggio della testa della vite
+VITE_L = 100.0                            # M8x100 TE parz. filettata (b = 22)
+put('Acc_TestaVite', hexnut('Y', (AX, AZ), 13, 0.5, TESTA_Y - 5, TESTA_Y), 'Acceleratore', C_ACQ, True)
+put('Acc_Albero', cyl('Y', (AX, AZ), 4, TESTA_Y, TESTA_Y + VITE_L, 32), 'Acceleratore', C_ACQ, True)  # filetto da TESTA_Y + VITE_L - 22
 put('Acc_Distanziale_A', tube('Y', (AX, AZ), 6, M8_HOLE, 25.6, 28), 'Acceleratore', C_ACC)
+for _k in range(1, 4):
+    remove(f'Acc_Spessore_{_k}')
+printed('Acc_Distanziale_C', 'Acceleratore', C_ACC, tube('Y', (AX, AZ), 11, M8_HOLE, 25.6 - SPESS_Y, 25.6))
+chamfer(D.objects['Acc_Distanziale_C'], 0.6)
 # tamburo fra gli anelli interni: gola per l'elastico + cava per la chiavetta (estremi a -W/2 e ACC_CORSA+W/2)
 tam = printed('Acc_Tamburo', 'Acceleratore', C_ACC,
               cyl('Y', (AX, AZ), 6, 35, 63, 48),
@@ -762,8 +790,8 @@ put('Acc_Elastico', merge(*[rod((FUNGO[0], FUNGO[1] + d, -9.8), (nx, FUNGO[1] + 
 # arrotolato fino al mozzo). In pianta e' una "D" disegnata sulla lamina distesa: dietro tonda, davanti dritta e larga,
 # cosi' il bordo arrotolato prende tutte le dita. Avanzata di MAN_DY verso l'utente: fra il bordo e il supporto
 # restano ~24 mm per le dita. Il mozzo conico va dal bordo al distanziale A e sostituisce flangia e rondella della
-# manopola originale (conservate nell'Archivio); la testa della M8x80 resta dov'era, chiusa in una tasca esagonale.
-MAN_DY = 0.0                              # avanzamento della manopola verso l'utente (0 = posizione originale)
+# manopola originale (conservate nell'Archivio); la testa della vite (M8x100) e' chiusa in una tasca esagonale.
+MAN_DY = -SPESS_Y                         # spostamento della manopola lungo l'asse (- = lontano dal supporto)
 BTN_HOLE = 30.2                           # foro a scatto Sanwa OBSF-30 (per entrambi i bottoni)
 MAN_T = 5.0                               # spessore della lamina
 MAN_W, MAN_CX = 112.0, -5.0               # larghezza e centro (x) della paletta
@@ -776,7 +804,8 @@ MAN_RR = 25.0                             # raggio degli angoli posteriori
 SP_Y, SP_RAMPA = (-62.0, -2.0), (10.0, 16.0)   # tratto con la spondina e raccordi d'altezza (dietro, davanti)
 SP_YC = -38.0                             # centro del bottone
 SP_XIN, SP_R = 56.0, 4.0                  # faccia interna della spondina (verso la mano) e raggio della piega
-SP_HMIN = 1.5                             # fuori dalla spondina il bordo destro resta appena rialzato
+SP_HMIN = 0.0                             # rialzo del bordo destro fuori dalla spondina: 0, perche' la piega va in +Z e
+                                          # su cresta e arrotolamento (lamina verticale) si ripiega in un ricciolo
 SP_INC = 18.0                             # raggio dell'incasso della ghiera (profondo 2: resta il pannello da 3)
 MAN_BOMBA = 2.5                           # bombatura trasversale al centro
 # profilo (y, z) della faccia superiore, nelle coordinate della manopola originale
@@ -904,13 +933,27 @@ for n in ('Acc_Manopola', 'Acc_Flangia', 'Acc_Rondella'):
 _cz = [p for p in _prof if p.x > 10]
 MAN_PAR = min(_cz, key=lambda p: abs(p.y - AZ)).x + MAN_DY   # faccia anteriore (+Y) del bordo arrotolato, all'asse
 man = man_guscio()
-# mozzo: cono dal retro dell'uncino al distanziale A; se l'uncino sta dietro la testa della vite (manopola non
-# avanzata) un collarino davanti all'uncino porta l'appoggio della testa a y 11.8, come la flangia originale
-_mozzo = [cone('Y', (AX, AZ), 11.0, 7.0, MAN_PAR - 3.0, 25.6, 64),
-          cone('Y', (AX, AZ), 13.0, 11.0, MAN_PAR - 0.5, MAN_PAR + 1.5, 64)]
-if MAN_PAR - MAN_T > 11.8:
-    _mozzo.append(cyl('Y', (AX, AZ), 10.0, 11.8, MAN_PAR - MAN_T + 1.5, 48))
-apply_bool(man, _mozzo, 'UNION', 'MANIFOLD')
+# ADATTATORE (pezzo a parte): blocco esagonale infilato sulla vite, serrato fra la testa e gli spessori. Davanti ha la
+# sede esagonale della testa (si stringe solo il dado posteriore). La manopola si incastra sull'esagono esterno ed e'
+# tenuta da due viti da legno 4x16 dall'alto, fuori asse (non toccano la M8): per cambiare manopola si tolgono le
+# due viti e la si sfila, l'albero resta montato.
+SEDE_AF, SEDE_H = 13 + TOL, 5.6                 # sede della testa M8 (13 sul piano, alta 5)
+ADA_AF = 24.0                                   # esagono esterno dell'adattatore (piano in alto e in basso)
+ADA_Y0, ADA_Y1 = TESTA_Y - SEDE_H, 25.6 - SPESS_Y   # dalla bocca della sede agli spessori
+ADA_VX, ADA_VY = 8.0, (TESTA_Y + ADA_Y1) / 2    # viti della manopola: x = +-ADA_VX, a meta' del tratto sul gambo
+MAN_HUB_R = (ADA_AF + TOL) / math.sqrt(3) + 3.5 # mozzo della manopola: parete >= 3.5 attorno all'incastro
+_vz = math.sqrt(MAN_HUB_R ** 2 - ADA_VX ** 2) - 0.9   # appoggio delle teste delle viti (lamatura sul mozzo)
+ada = printed('Acc_Adattatore', 'Acceleratore', C_ACC,
+              cyl('Y', (AX, AZ), ADA_AF / math.sqrt(3), ADA_Y0, ADA_Y1, 6),
+              cut=[cyl('Y', (AX, AZ), SEDE_AF / math.sqrt(3), ADA_Y0 - 1, TESTA_Y, 6),           # sede della testa
+                   cyl('Y', (AX, AZ), M8_HOLE, TESTA_Y - 0.5, ADA_Y1 + 1, 32)]                    # passaggio M8
+                  + [cyl('Z', (AX + sx * ADA_VX, ADA_VY), 3.4 / 2, AZ + _vz - 16 - 1, AZ + 15, 24) for sx in (-1, 1)],
+              solver='MANIFOLD')
+chamfer(ada, 0.6)
+put('Acc_VitiManopola', merge(*[merge(cyl('Z', (AX + sx * ADA_VX, ADA_VY), 2.0, AZ + _vz - 16, AZ + _vz, 16),
+                                      cone('Z', (AX + sx * ADA_VX, ADA_VY), 2.0, 4.0, AZ + _vz, AZ + _vz + 2.5, 16))
+                                for sx in (-1, 1)]), 'Acceleratore', C_ACQ, True)
+apply_bool(man, [cyl('Y', (AX, AZ), MAN_HUB_R, ADA_Y0 - 3, ADA_Y1 - 0.5, 64)], 'UNION', 'MANIFOLD')
 # foro del pollice (a sinistra, sulla rampa), ovale e perpendicolare alla lamina, con il bordo raccordato
 _pk = min(_prof, key=lambda p: abs(p.x - MAN_POLLICE[1]))
 _i = _prof.index(_pk); _tg = (_prof[_i + 1] - _prof[_i - 1]).normalized()
@@ -919,12 +962,14 @@ _pol = cyl('Z', (0, 0), 1.0, -20, 20, 48)
 bmesh.ops.transform(_pol, matrix=Matrix.Translation(Vector((MAN_POLLICE[0], _pk.x + MAN_DY, _pk.y)) * MM)
                     @ Vector((0, 0, 1)).rotation_difference(_nrm).to_matrix().to_4x4()
                     @ Matrix.Diagonal(Vector((MAN_POLLICE[2] / 2, MAN_POLLICE[3] / 2, 1, 1))), verts=_pol.verts)
-apply_bool(man, [_pol, cyl('Y', (AX, AZ), 9.0, -75, MAN_PAR - 8, 48)], 'DIFFERENCE', 'MANIFOLD')   # + passaggio vite
+apply_bool(man, [_pol, cyl('Y', (AX, AZ), 9.0, -75, ADA_Y0, 48)], 'DIFFERENCE', 'MANIFOLD')   # + foro sulla rampa
 fillet(man, 1.5)
 apply_bool(man, [cyl('X', (SP_YC + MAN_DY, SP_ZC), BTN_HOLE / 2, SP_XIN - 1, SP_XIN + MAN_T + 1, 64),  # bottone 2
                  cyl('X', (SP_YC + MAN_DY, SP_ZC), SP_INC, SP_XIN - 3, SP_XIN + MAN_T - 3, 64),     # incasso ghiera
-                 cyl('Y', (AX, AZ), 13.4 / math.sqrt(3), min(MAN_PAR - MAN_T - 1, 6.0), 11.8, 6),   # tasca testa
-                 cyl('Y', (AX, AZ), M8_HOLE, 11.0, 27, 32)], 'DIFFERENCE', 'MANIFOLD')
+                 cyl('Y', (AX, AZ), (ADA_AF + TOL) / math.sqrt(3), ADA_Y0 - 0.3, ADA_Y1 + 1, 6)]  # incastro sull'adattatore
+                + [cyl('Z', (AX + sx * ADA_VX, ADA_VY), (4 + TOL) / 2, AZ, AZ + 30, 24) for sx in (-1, 1)]   # viti
+                + [cyl('Z', (AX + sx * ADA_VX, ADA_VY), 4.6, AZ + _vz, AZ + 30, 24) for sx in (-1, 1)],      # lamature
+           'DIFFERENCE', 'MANIFOLD')
 
 # ------------------------------------------------------------------ 4b. BARRA SUL DORSO + BOTTONE ARCADE
 # Alzando il dorso della mano si spinge in su una barra curva (concentrica all'asse acceleratore, quindi alla
@@ -1033,7 +1078,8 @@ c = fre.constraints.new('LIMIT_ROTATION'); c.use_limit_x = True; c.min_x = math.
 c = acc.constraints.new('LIMIT_ROTATION'); c.use_limit_y = True; c.min_y = 0; c.max_y = math.radians(ACC_CORSA); c.owner_space = 'LOCAL'
 bpy.context.view_layer.update()
 
-ACC_ROT = ['Acc_Manopola', 'Acc_Bottone2', 'Acc_TestaVite', 'Acc_Albero', 'Acc_Distanziale_A',
+ACC_ROT = ['Acc_Manopola', 'Acc_Adattatore', 'Acc_VitiManopola', 'Acc_Bottone2', 'Acc_TestaVite', 'Acc_Albero', 'Acc_Distanziale_A',
+           'Acc_Distanziale_C',
            'Acc_Tamburo', 'Acc_Distanziale_B', 'Acc_DadoPosteriore', 'Acc_Giunto']
 FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
            'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_TestaVite', 'Fre_ViteBlocco', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
@@ -1047,10 +1093,10 @@ parent_keep(acc, fre)
 bpy.context.view_layer.update()
 # orientamento di stampa: direzione (nel modello a riposo) che va verso il piatto. check_meccanica.py misura le sporgenze
 STAMPA = {'Fre_Braccio': (0, 0, 1), 'Acc_Supporto': (0, 1, 0), 'Acc_Torretta': (0, 0, 1), 'Acc_Barra': (-1, 0, 0),
-          'Acc_Tamburo': (0, -1, 0), 'Acc_Giunto': (0, 1, 0), 'Fre_Giunto': (-1, 0, 0), 'Acc_Distanziale_A': (0, 1, 0), 'Acc_Distanziale_B': (0, 1, 0),
+          'Acc_Tamburo': (0, -1, 0), 'Acc_Giunto': (0, 1, 0), 'Fre_Giunto': (-1, 0, 0), 'Acc_Distanziale_A': (0, 1, 0), 'Acc_Adattatore': (0, 1, 0), 'Acc_Distanziale_C': (0, 1, 0), 'Acc_Distanziale_B': (0, 1, 0),
           'Acc_Manopola': (1, 0, 0), 'Base_Culla': (0, 0, -1), 'Base_AncoraMolle': (0, 0, -1),
           'Base_Carrello': (0, -NY, -NZ), 'Base_Pomello': (0, _ty, _tz), 'Base_SupportoPot_Freno': (0, 0, -1),
-          'Base_PadRiposo': (1, 0, 0), 'Base_PadFinecorsa': (1, 0, 0)}
+          'Base_PadRiposo': (1, 0, 0), 'Base_PadFinecorsa': (1, 0, 0), 'Base_Piastra': (0, 0, -1)}
 for n in ('Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est', 'Fre_Distanziale_SX_est'):
     STAMPA[n] = (1, 0, 0)
 for n, d in STAMPA.items():
