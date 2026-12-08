@@ -35,13 +35,26 @@ OK = {frozenset(p) for p in [
     ('Fre_Perno', 'Fre_Cuscinetto_DX'), ('Fre_Perno', 'Fre_Cuscinetto_SX'),
     ('Fre_Distanziale_DX_int', 'Fre_Cuscinetto_DX'), ('Fre_Distanziale_SX_int', 'Fre_Cuscinetto_SX'),
     ('Fre_Distanziale_DX_est', 'Fre_Cuscinetto_DX'), ('Fre_Distanziale_SX_est', 'Fre_Cuscinetto_SX'),
-    ('Fre_Giunto', 'Fre_Potenziometro'), ('Fre_Braccio', 'Fre_Molla'), ('Fre_PernoMolle', 'Fre_Molla'), ('Fre_Braccio', 'Base_PadRiposo'), ('Fre_Braccio', 'Base_PadFinecorsa'),
+    ('Fre_Giunto', 'Fre_Potenziometro'), ('Fre_Braccio', 'Base_PadRiposo'), ('Fre_Braccio', 'Base_PadFinecorsa'),
     ('Acc_Albero', 'Acc_Cuscinetto_A'), ('Acc_Albero', 'Acc_Cuscinetto_B'),
-    ('Acc_Distanziale_C', 'Acc_Distanziale_A'), ('Acc_Adattatore', 'Acc_Distanziale_C'), ('Acc_Adattatore', 'Acc_TestaVite'),
+    ('Acc_Adattatore', 'Acc_Distanziale_A'), ('Acc_Adattatore', 'Acc_TestaVite'),
     ('Acc_VitiManopola', 'Acc_Manopola'), ('Acc_VitiManopola', 'Acc_Adattatore'),
     ('Acc_Distanziale_A', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_A'), ('Acc_Tamburo', 'Acc_Cuscinetto_B'),
     ('Acc_Distanziale_B', 'Acc_Cuscinetto_B'), ('Acc_Giunto', 'Acc_Potenziometro'),
-    ('Acc_Tamburo', 'Acc_Elastico'), ('Acc_Tamburo', 'Acc_Supporto')]}
+    ('Acc_Tamburo', 'Acc_Supporto'),
+    # 7/12 ammortizzatori: manovella avvitata sotto la manopola, attacchi stretti dalla M8 sul braccio
+    ('Acc_Manovella', 'Acc_Manopola'), ('Acc_Manovella', 'Acc_VitiManopola'), ('Fre_Braccio', 'Fre_VitePerno'),
+    ('Fre_AttaccoAmm_DX', 'Fre_VitePerno'),
+    # 7/12 squadretta a L sulla spondina: avvitata alla manopola, bottone 3 a scatto, viti nella manopola e nella gamba
+    ('Acc_SquadraBottone', 'Acc_Manopola'), ('Acc_SquadraBottone', 'Acc_Bottone3'),
+    ('Acc_VitiSquadra', 'Acc_Manopola'), ('Acc_VitiSquadra', 'Acc_SquadraBottone'),
+    ('Acc_ViteManovella', 'Acc_Manopola'), ('Acc_ViteManovella', 'Acc_Manovella')]}
+# leveraggi degli ammortizzatori: pezzi a contatto per costruzione (stelo nel corpo, molla sui piattelli, viti nei perni)
+OK_AMM = {frozenset(p) for pre in ('Fre_Amm', 'Acc_Amm') for p in [(pre + '_Stelo', pre + '_Corpo'), (pre + '_Molla', pre + '_Stelo'),
+                                                                   (pre + '_Molla', pre + '_Corpo')]} | \
+         {frozenset(p) for p in [('Base_TorrettaAmm', 'Base_Piastra')]}
+OK |= OK_AMM
+LINK = [n for n in ('Fre_Amm_Stelo', 'Fre_Amm_Corpo', 'Fre_Amm_Molla', 'Acc_Amm_Stelo', 'Acc_Amm_Corpo', 'Acc_Amm_Molla') if n in D.objects]
 OK_BARRA = {frozenset(p) for p in [('Acc_Barra', 'Acc_PernoBarra'), ('Acc_Torretta', 'Acc_PernoBarra'),
                                    ('Acc_Torretta', 'Acc_Bottone'), ('Acc_Torretta', 'Fre_ViteBlocco')]}
 # cerniera, vite avvitata nella torretta, bottone a scatto, vite del tenone (testa e rondella sulle gambe)
@@ -75,6 +88,12 @@ for b, a in itertools.product((0, 10, 20, 30), [round(AC0 * k / 3, 1) for k in r
                 continue
             if T[m].overlap(T[s]):
                 bad.append(f"{m} x {s}")
+    for m in LINK:                                    # leveraggi (mossi da driver e vincoli): contro tutto il resto
+        for s in ALL:
+            if s == m or frozenset((m, s)) in OK or frozenset((m, s)) in OK_AMM or (s in LINK and s < m):
+                continue
+            if T[m].overlap(T[s]):
+                bad.append(f"{m} x {s}")
     problems += len(bad)
     print(f"freno {b:2d}°  acc {a:4.1f}°: " + ("OK" if not bad else "; ".join(sorted(set(bad)))))
 
@@ -101,39 +120,48 @@ T = trees()
 for x, y in [('Acc_Giunto', 'Acc_Albero'), ('Acc_Giunto', 'Acc_DadoPosteriore'), ('Acc_Giunto', 'Acc_DadoPot'),
              ('Acc_Potenziometro', 'Acc_Albero'), ('Acc_Potenziometro', 'Acc_DadoPosteriore'),
              ('Fre_Giunto', 'Fre_Perno'), ('Fre_Giunto', 'Fre_Dado_SX'), ('Fre_Giunto', 'Fre_DadoPot'),
-             ('Fre_Potenziometro', 'Fre_Perno'), ('Fre_Potenziometro', 'Fre_Dado_SX'),
-             ('Base_Carrello', 'Base_AncoraMolle'), ('Base_Carrello', 'Base_PernoMolle'), ('Base_Carrello', 'Base_ViteTensione'),
-             ('Base_AncoraMolle', 'Base_PernoMolle'), ('Base_AncoraMolle', 'Base_ViteTensione'), ('Base_Pomello', 'Base_AncoraMolle'),
-             ('Base_PernoMolle', 'Base_ViteTensione')]:
+             ('Fre_Potenziometro', 'Fre_Perno'), ('Fre_Potenziometro', 'Fre_Dado_SX')]:
     if T[x].overlap(T[y]):
         problems += 1; print(f"catena interna: {x} x {y}")
-# molle del freno: nel modello sono rigide; qui si ricostruiscono dal perno del braccio (che ruota)
-# all'ancoraggio (fisso) e si verifica che restino libere lungo la corsa
-def _centro(n):
-    o = D.objects[n]
-    return sum((o.matrix_world @ Vector(c) for c in o.bound_box), Vector()) / 8
+# pezzi stampati che girano insieme (stesso gruppo): sopra non si confrontano, ma non devono compenetrarsi. Volume
+# dell'intersezione a riposo (> 1 mm3 = errore); i contatti a faccia piana danno volume ~0.
+def _vol_inter(x, y):
+    tmp = []
+    for n in (x, y):
+        o = D.objects[n]; me = o.data.copy(); me.transform(o.matrix_world)
+        t = D.objects.new('_vi_' + n, me); bpy.context.scene.collection.objects.link(t); tmp.append(t)
+    m = tmp[0].modifiers.new('i', 'BOOLEAN'); m.object = tmp[1]; m.operation = 'INTERSECT'; m.solver = 'EXACT'
+    dg = bpy.context.evaluated_depsgraph_get(); ev = tmp[0].evaluated_get(dg); me = ev.to_mesh()
+    import bmesh as _b
+    bm = _b.new(); bm.from_mesh(me); v = abs(bm.calc_volume()) * 1e9; bm.free(); ev.to_mesh_clear()
+    for t in tmp:
+        md = t.data; D.objects.remove(t); D.meshes.remove(md)
+    return v
 
 
-mv = [D.objects['Fre_Molla'].matrix_world @ v.co for v in D.objects['Fre_Molla'].data.vertices]
-MX = [sum(v.x for v in mv if v.x * s > 0) / sum(1 for v in mv if v.x * s > 0) for s in (1, -1)]
-MR = (max(v.x for v in mv) - min(v.x for v in mv if v.x > 0)) / 2
-SKIP = {'Fre_Molla', 'Fre_PernoMolle', 'Base_PernoMolle'}
-for b in (0, 10, 20, 30):
-    pose(b, 0)
-    T = trees()
-    h, a_ = _centro('Fre_PernoMolle'), _centro('Base_PernoMolle')
-    bad = []
-    for mx in MX:
-        p0, p1 = Vector((mx, h.y, h.z)), Vector((mx, a_.y, a_.z))
-        d = (p1 - p0).normalized(); u = d.orthogonal().normalized(); w = d.cross(u)
-        ring = lambda p: [p + (u * math.cos(2 * math.pi * k / 16) + w * math.sin(2 * math.pi * k / 16)) * MR for k in range(16)]
-        vs = ring(p0) + ring(p1)
-        fs = [(k, (k + 1) % 16, 16 + (k + 1) % 16, 16 + k) for k in range(16)]
-        tm = BVHTree.FromPolygons(vs, fs)
-        bad += [n for n in ALL if n not in SKIP and tm.overlap(T[n])]
+def _bb(n):
+    o = D.objects[n]; vs = [o.matrix_world @ v.co for v in o.data.vertices]
+    return [min(v[i] for v in vs) for i in range(3)], [max(v[i] for v in vs) for i in range(3)]
+
+
+_stampati = [n for n in ALL if not D.objects[n].get('acquisto') and n not in LINK]
+for grp in (ACC_M, FRE_M - ACC_M, STATIC):
+    g = sorted(n for n in _stampati if n in grp); B = {n: _bb(n) for n in g}
+    for x, y in itertools.combinations(g, 2):
+        if any(B[x][1][i] < B[y][0][i] or B[y][1][i] < B[x][0][i] for i in range(3)):
+            continue
+        v = _vol_inter(x, y)
+        if v > 1.0:
+            problems += 1; print(f"compenetrazione a riposo: {x} x {y} ({v:.0f} mm3)")
+# ammortizzatori: lunghezza fra i centri degli occhielli lungo le corse (a riposo 88.5, corsa 22 -> mai sotto 68)
+def _amm(pre):
+    return (D.objects[pre + '_PuntoB'].matrix_world.translation - D.objects[pre + '_PuntoC'].matrix_world.translation).length * 1000
+for b, a in [(b_, 0) for b_ in (0, 10, 20, 30)] + [(0, a_) for a_ in (round(AC0 / 2, 1), AC0)] + [(30, AC0)]:
+    pose(b, a)
+    lf, la = _amm('Fre_Amm'), _amm('Acc_Amm')
+    bad = [n for n, l in (('freno', lf), ('gas', la)) if not 68.2 <= l <= 90.05]
     problems += len(bad)
-    L = (h - a_).length * 1000
-    print(f"molle freno {b:2d}°: gancio-gancio {L:.1f} mm  " + ("libere" if not bad else "toccano " + ", ".join(sorted(set(bad)))))
+    print(f"ammortizzatori freno {b:2d}° gas {a:4.1f}°: freno {lf:5.1f} mm  gas {la:5.1f} mm" + ("" if not bad else "  FUORI CORSA " + ", ".join(bad)))
 pose(0, 0)
 # parti stampate: un booleano fallito lascia un pezzo vuoto o quasi, che nessun controllo di collisione vede
 import bmesh

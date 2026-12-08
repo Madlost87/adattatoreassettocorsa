@@ -40,6 +40,7 @@ CUL_Y0, CUL_Y1 = 6.0, 98.0     # culla: piede da y0 (dietro il fermo) a y1 (dava
 LIP_HW = 19.0                  # semilarghezza dei labbri (le molle passano da |x| 21.25)
 PAD_HW, PAD_DEG = 13.0, 5.0    # pad TPU: semilarghezza, spessore come rotazione (~2.5 mm a r 29)
 M5_Y, M5_Z = 53.1, -25.9       # foro trasversale esistente in cima al braccio
+SELLA_ZB = -23.5               # 7/12: fondo della manovella sotto il manicotto della manopola (vite 4x16 -> 4x20)
 GIU_L, GIU_R = 16.0, 8.0       # manicotto stampato albero M8 -> potenziometro (al posto del giunto flessibile)
 POT_SH, POT_BUSH = 15.0, 7.0   # potenziometro: albero 15 mm dalla battuta, boccola M7 lunga 7
 FRE_G0, ACC_G0 = -42.1, 84.5   # inizio dei manicotti (subito dopo i dadi)
@@ -477,8 +478,7 @@ ANCORA = (PERNO_BR[0] + MOLLA_L_RIPOSO * _ty, PERNO_BR[1] + MOLLA_L_RIPOSO * _tz
 _c, _s = math.cos(math.radians(-FRENO_CORSA)), math.sin(math.radians(-FRENO_CORSA))
 PERNO_30 = (PY + _ry * _c - _rz * _s, PZ + _ry * _s + _rz * _c)
 MOLLA_L_30 = math.hypot(PERNO_30[0] - ANCORA[0], PERNO_30[1] - ANCORA[1])
-print(f"ancora molle y={ANCORA[0]:.1f} z={ANCORA[1]:.1f}   "
-      f"molle gancio-gancio {MOLLA_L_RIPOSO:.0f} -> {MOLLA_L_30:.1f} mm a {FRENO_CORSA:.0f}°")
+# (ANCORA serve ancora per la posizione della piastra; le molle non ci sono piu')
 
 # ------------------------------------------------------------------ 2. BASE (fissa)
 FC, AC_ = pot_chain(FRE_G0, -1), pot_chain(ACC_G0, 1)
@@ -580,47 +580,14 @@ hull = [L2W(-12.0, 17.0), L2W(_ub, 17.0), L2W(_ub, -11.0), (L2W(_ub, -11.0)[0], 
         L2W(-12.0, -11.0)]
 hull = clip(hull, (CUL_Y0 - 0.8, PT), (CUL_Y0 - 0.8, 0), True, 0)    # si ferma prima del piede della culla
 HY0, HY1 = min(y for y, z in hull), max(y for y, z in hull)
-printed('Base_AncoraMolle', 'Base', C_BASE,
-        prism(soften(hull, 5.0), 'X', -17, 17),
-        union=[rrect(-32, 32, HY0 - 2, HY1, PT, PT + 5, 8)],
-        r=3.0, floor=PT,
-        cut=[ltun(-40, WALL_U, TUN),                                              # tunnel del carrello
-             lbox(REG_MIN, REG_MAX, -M8_HOLE, M8_HOLE, -20, 20),                  # asole del perno
-             cyl('X', L2W(REG_MIN, 0), M8_HOLE, -20, 20, 32), cyl('X', L2W(REG_MAX, 0), M8_HOLE, -20, 20, 32),
-             lrod(WALL_U - 1, WALL_U + 6, REG_WS, (5 + TOL) / 2),                 # foro della vite M5
-             hole_wood(-24, HY0 + 4), hole_wood(24, HY0 + 4), hole_wood(-24, HY1 - 6), hole_wood(24, HY1 - 6)],
-        solver='MANIFOLD')
-s0 = REG_S
-car = printed('Base_Carrello', 'Base', C_BASE,
-              ltun(s0 + CAR_U[0], s0 + CAR_U[1], CAR), r=1.0,
-              cut=[cyl('X', (ay, az), M8_HOLE, -12, 12, 32),
-                   lrod(s0 + CAR_U[0] - 1, s0 + CAR_U[1] + 1, REG_WS, (5 + TOL) / 2),
-                   lbox(s0 + 5, s0 + 10.5, REG_WS - 4.7, 14, -4.4, 4.4)])        # tasca del dado M5 (aperta sopra)
-put('Base_ViteTensione', merge(lrod(HEAD_U - 40, HEAD_U, REG_WS, 2.5, 16),       # vite M5x40
-                               lrod(HEAD_U, HEAD_U + 3.5, REG_WS, 4.6, 6),         # testa
-                               lrod(WALL_U + 5.2, HEAD_U, REG_WS, 5, 24),          # rondella
-                               prism(soften([L2W(s0 + 5.25, REG_WS - 4.62), L2W(s0 + 10.25, REG_WS - 4.62),
-                                             L2W(s0 + 10.25, REG_WS + 4.62), L2W(s0 + 5.25, REG_WS + 4.62)], 0.3), 'X', -4, 4)),  # dado M5 (AF 8) nel carrello
-    'Base', C_ACQ, True)
-printed('Base_Pomello', 'Base', C_BASE, lrod(HEAD_U + 0.5, HEAD_U + 8, REG_WS, 8.5, 48), r=1.5,
-        cut=[lrod(HEAD_U - 0.5, HEAD_U + 4, REG_WS, 4.85, 6)] +                   # sede della testa
-            [rod((8.5 * math.cos(2 * math.pi * k / 10), *L2W(HEAD_U + 2.5, REG_WS + 8.5 * math.sin(2 * math.pi * k / 10))),
-                 (8.5 * math.cos(2 * math.pi * k / 10), *L2W(HEAD_U + 9, REG_WS + 8.5 * math.sin(2 * math.pi * k / 10))), 1.6, 12)
-             for k in range(10)])                                                 # zigrinatura
+# 7/12: ancora molle, carrello, tendimolla e pomello tolti (ritorno con ammortizzatori RC, sez. 8). Le misure qui
+# sopra restano perche' danno il contorno della piastra, gia' stampata: i 4 fori dell'ancora restano nella piastra
+# (stesso ordine di prima) e tre li usa il supporto dell'ammortizzatore del freno.
+for _n in ('Base_AncoraMolle', 'Base_Carrello', 'Base_ViteTensione', 'Base_Pomello', 'Base_PernoMolle', 'Fre_PernoMolle', 'Fre_Molla'):
+    remove(_n)
+VITI_ANCORA = [(-24, HY0 + 4), (24, HY0 + 4), (-24, HY1 - 6), (24, HY1 - 6)]
+VITI_BASE += VITI_ANCORA
 POM_Y = L2W(HEAD_U + 8, REG_WS + 8.5)[0]
-
-
-def forza(deg, sreg):
-    """kg alla manopola con le due molle (L0 48, MOLLA_K), regolazione sreg."""
-    A = L2W(sreg, 0)
-    c_, s_ = math.cos(math.radians(-deg)), math.sin(math.radians(-deg))
-    H = (PY + _ry * c_ - _rz * s_, PZ + _ry * s_ + _rz * c_)
-    L = math.hypot(H[0] - A[0], H[1] - A[1]); ux, uz = (A[0] - H[0]) / L, (A[1] - H[1]) / L
-    leva = abs((PY - H[0]) * uz - (PZ - H[1]) * ux)
-    return 2 * MOLLA_K * max(0.0, L - 48.0) * leva / (AZ - PZ) / 9.81, L
-for sr in (REG_MIN, REG_S, REG_MAX):
-    print(f"tendimolla {sr:+.0f} mm: " + "  ".join(f"{d}° {forza(d, sr)[0]:.1f} kg" for d in (0, 15, 30)) +
-          f"   molle {forza(0, sr)[1]:.1f} -> {forza(FRENO_CORSA, sr)[1]:.1f} mm")
 
 # Piastra di base stampata (al posto del multistrato): tutti i pezzi fissi ci si avvitano sopra con le stesse viti
 # 4x16 (piede da 5 + 11 nella piastra, fori ciechi: sotto resta chiusa). Quattro fori svasati negli angoli per
@@ -656,13 +623,7 @@ b_, c_ = sleeve('X', (PY, PZ), FRE_G0, -1)
 printed('Fre_Giunto', 'Freno', C_BASE, b_, cut=c_)
 put('Fre_DadoPot', hexnut('X', (PY, PZ), 10, 3.6, *sorted(FC['nut'])), 'Freno', C_ACQ, True)
 put('Fre_Potenziometro', pot_mesh('X', (PY, PZ), FC['mount'], 1), 'Freno', C_ACQ, True)
-def perno_molle(c):                                          # vite M8x80 + rondella + dado autobloccante
-    return merge(cyl('X', c, 4, -45, 35, 32), hexnut('X', c, 13, 0.5, 35, 40),
-                 tube('X', c, 8, 4.2, -36.6, -35), hexnut('X', c, 13, 4.1, -44.6, -36.6))
-put('Fre_PernoMolle', perno_molle(PERNO_BR), 'Freno', C_ACQ, True)
-put('Base_PernoMolle', perno_molle((ay, az)), 'Base', C_ACQ, True)
-put('Fre_Molla', merge(*[rod((mx, PERNO_BR[0], PERNO_BR[1]), (mx, ay, az), MOLLA_R, 24) for mx in MOLLA_X]),
-    'Freno', C_MOLLA, True)                                                          # 2 molle a trazione
+# (7/12: perni e molle a trazione tolti, vedi sez. 8)
 
 # ------------------------------------------------------------------ 4. ACCELERATORE
 # Ritorno e finecorsa nel vano fra i cuscinetti (aperto sopra e sui lati):
@@ -759,8 +720,9 @@ put('Acc_Albero', cyl('Y', (AX, AZ), 4, TESTA_Y, TESTA_Y + VITE_L, 32), 'Acceler
 put('Acc_Distanziale_A', tube('Y', (AX, AZ), 6, M8_HOLE, 25.6, 28), 'Acceleratore', C_ACC)
 for _k in range(1, 4):
     remove(f'Acc_Spessore_{_k}')
-printed('Acc_Distanziale_C', 'Acceleratore', C_ACC, tube('Y', (AX, AZ), 11, M8_HOLE, 25.6 - SPESS_Y, 25.6))
-chamfer(D.objects['Acc_Distanziale_C'], 0.6)
+# 7/12: il distanziale C (21 mm, a gola per le dita) e' fuso nell'adattatore (vedi ADATTATORE, sez. 4c)
+DC_RE, DC_L = 10.0, 1.5                   # raggio e piatto dell'estremita' che appoggia sul distanziale A
+remove('Acc_Distanziale_C')
 # tamburo fra gli anelli interni: gola per l'elastico + cava per la chiavetta (estremi a -W/2 e ACC_CORSA+W/2)
 tam = printed('Acc_Tamburo', 'Acceleratore', C_ACC,
               cyl('Y', (AX, AZ), 6, 35, 63, 48),
@@ -781,9 +743,7 @@ b_, c_ = sleeve('Y', (AX, AZ), ACC_G0, 1)
 printed('Acc_Giunto', 'Acceleratore', C_ACC, b_, cut=c_)
 put('Acc_DadoPot', hexnut('Y', (AX, AZ), 10, 3.6, *AC_['nut']), 'Acceleratore', C_ACQ, True)
 put('Acc_Potenziometro', pot_mesh('Y', (AX, AZ), AC_['mount'], -1), 'Acceleratore', C_ACQ, True)
-nx, nz = polar(NOTT_PHI, 10.5)
-put('Acc_Elastico', merge(*[rod((FUNGO[0], FUNGO[1] + d, -9.8), (nx, FUNGO[1] + d, nz), 0.9, 8) for d in (-1.3, 1.3)]),
-    'Acceleratore', C_MOLLA, True)
+remove('Acc_Elastico')                       # 7/12: elastico tolto, il ritorno lo fa l'ammortizzatore (sez. 8)
 
 # ------------------------------------------------------------------ 4c. MANOPOLA (paletta a lama + mozzo conico)
 # Paletta minimale: una lamina a sezione costante piegata a S (palmo dietro, cresta sotto le dita, bordo anteriore
@@ -796,24 +756,41 @@ BTN_HOLE = 30.2                           # foro a scatto Sanwa OBSF-30 (per ent
 MAN_T = 5.0                               # spessore della lamina
 MAN_W, MAN_CX = 112.0, -5.0               # larghezza e centro (x) della paletta
 MAN_RC = 14.0                             # raggio degli angoli anteriori (sulla lamina distesa)
-MAN_RR = 25.0                             # raggio degli angoli posteriori
+MAN_RR = 12.0                             # raggio degli angoli posteriori (manopola dritta, senza appoggio del palmo)
 # spondina destra con il secondo bottone (Sanwa OBSF-30, asse X, pulsante verso la mano): spostando la mano a destra
 # il lato del mignolo lo preme. E' la lamina stessa che sul bordo destro si arrotola in su (raggio SP_R) e diventa
 # verticale; l'altezza sale dolcemente da dietro, e' massima al bottone e si spegne verso la cresta. y in coordinate
 # della manopola originale.
-SP_Y, SP_RAMPA = (-62.0, -2.0), (10.0, 16.0)   # tratto con la spondina e raccordi d'altezza (dietro, davanti)
-SP_YC = -38.0                             # centro del bottone
+SP_Y, SP_RAMPA = (-30.0, 12.0), (3.0, 10.0)   # tratto con la spondina e raccordi d'altezza (dietro, davanti)
+BTN2_YZ = (-66.0, 23.0)                   # centro del bottone 2 (y, z mondo): 6/12, dietro e sotto la manopola dritta,
+                                          # su un'orecchia piana della spondina che sporge dietro la lamina
 SP_XIN, SP_R = 56.0, 4.0                  # faccia interna della spondina (verso la mano) e raggio della piega
 SP_HMIN = 0.0                             # rialzo del bordo destro fuori dalla spondina: 0, perche' la piega va in +Z e
                                           # su cresta e arrotolamento (lamina verticale) si ripiega in un ricciolo
 SP_INC = 18.0                             # raggio dell'incasso della ghiera (profondo 2: resta il pannello da 3)
 MAN_BOMBA = 2.5                           # bombatura trasversale al centro
 # profilo (y, z) della faccia superiore, nelle coordinate della manopola originale
-MAN_S = [(-60, -20), (-48, -17), (-34, -8), (-22, 4), (-12, 12.5), (-2, 16),
+# 6/12: tolto l'appoggio del palmo (prima partiva da (-60, -20)): resta solo la parte dritta dove si chiudono le dita
+MAN_S = [(-24, 2.5), (-12, 12.5), (-2, 16),
          (8, 15.8), (14.5, 12.5), (18.8, 6), (20.4, -1.5), (20.2, -8), (19, -12)]
 MAN_NS, MAN_NX = 90, 36
 SP_NC = 14
-MAN_POLLICE = (-33.0, -30.0, 26.0, 19.0)  # foro del pollice: x, y (coordinate originali), larghezza, altezza
+MAN_POLLICE = (None, None, 30.0, 23.0)    # foro del pollice: x, y (calcolati sotto), larghezza, altezza (7/12: era 26x19)
+MAN_BORDO = 5.5                           # 6/12 design unificato: bordo costante attorno al bottone 2
+MAN_BORDO_P = 7.5                         # 7/12: bordo dell'anello del pollice, piu' robusto (era 5.5)
+POL_COLL = (3.0, 2.0)                     # 7/12: collare sotto il foro del pollice: parete, sporgenza sotto la lamina
+                                          # (l'anello passa da 5 a 7 mm di spessore)
+# 7/12: vista da sopra la paletta (lamina, spondina, anello del pollice) e' ruotata attorno a Z e spostata a destra:
+# il pollice resta a sinistra dell'adattatore, il resto della mano a destra. Il manicotto sullo spinotto resta fermo
+# (l'adattatore non cambia) e l'orecchia del bottone 2 torna perpendicolare a X: il bottone si preme spostando la
+# mano verso destra, perpendicolare alla leva del freno.
+MAN_ROT_Z = -25.0                         # gradi attorno all'asse Z per (AX, 0), - = orario visto da sopra
+MAN_SPOST = (27.3, -12.8)                 # spostamento (x, y) dopo la rotazione
+# 7/12: foro del pollice arretrato verso l'utente (il pollice e' sfalsato rispetto alle dita) e girato: posizione e
+# asse lungo dati in pianta, nel mondo. Sta oltre il retro della lamina, su un'orecchia che prosegue la lamina con la
+# stessa pendenza (quindi scende un po').
+POL_XY = (-24.0, -45.0)                   # centro del foro visto da sopra (x, y mondo)
+POL_ANG = 90.0                            # direzione dell'asse lungo vista da sopra (gradi da +X): 90 = lungo Y
 
 
 def catmull(pts, n=10):
@@ -857,10 +834,7 @@ def _zp(yo):
     return _prof[0].y, 0.0
 
 
-_zc0, _m = _zp(SP_YC)
-_kk = math.sqrt(1 + _m * _m)                               # da distanza perpendicolare alla lamina a quota verticale
-SP_ZC = _zc0 + (SP_INC + SP_R) * _kk                       # centro del pulsante: l'incasso resta sopra la piega
-SP_ZTOP = SP_ZC + (SP_INC + 3.0) * _kk                     # bordo superiore della spondina: orizzontale
+SP_ZTOP = BTN2_YZ[1] + BTN_HOLE / 2 + MAN_BORDO           # bordo superiore della spondina: orizzontale, a filo dell'orecchia
 
 
 def sp_peso(yo):
@@ -868,8 +842,20 @@ def sp_peso(yo):
     return f(SP_Y[0], SP_Y[0] + SP_RAMPA[0], yo) * (1 - f(SP_Y[1] - SP_RAMPA[1], SP_Y[1], yo))
 
 
+
+
+def man_sx(sv):
+    """x del bordo sinistro: angoli raccordati come a destra (7/12: l'anello del pollice e' un'orecchia a parte)."""
+    L = _sl[-1]
+    if sv < MAN_RR:
+        return MAN_CX - MAN_W / 2 + MAN_RR - math.sqrt(max(MAN_RR ** 2 - (MAN_RR - sv) ** 2, 0.0))
+    if sv > L - MAN_RC:
+        return MAN_CX - MAN_W / 2 + MAN_RC - math.sqrt(max(MAN_RC ** 2 - (sv - (L - MAN_RC)) ** 2, 0.0))
+    return MAN_CX - MAN_W / 2
+
+
 def man_semi(sv):
-    """Mezza larghezza della paletta alla distanza sv lungo la lamina: angoli raccordati dietro e davanti."""
+    """Mezza larghezza (lato destro) della paletta alla distanza sv lungo la lamina: angoli raccordati."""
     L, h = _sl[-1], MAN_W / 2
     if sv < MAN_RR:                                         # angoli posteriori (r MAN_RR: il bordo destro resta dritto)
         return max(h - MAN_RR + math.sqrt(max(MAN_RR ** 2 - (MAN_RR - sv) ** 2, 0.0)), 2.0)
@@ -886,7 +872,7 @@ def man_guscio():
         hw = man_semi(sv)
         w_b = min(1.0, sv / 30.0) * min(1.0, max(0.0, (L - 25 - sv) / 15.0))   # niente bombatura su retro e bordo
         ws = sp_peso(p.x)
-        xl, xe = MAN_CX - hw, MAN_CX + hw
+        xl, xe = man_sx(sv), MAN_CX + hw
         xb = xe + ws * (SP_XIN - SP_R - xe)                 # inizio della piega sul bordo destro
         h = SP_HMIN + max(0.0, SP_ZTOP - p.y - SP_HMIN) * ws  # altezza sopra la lamina (cima orizzontale)
         row = []
@@ -933,42 +919,142 @@ for n in ('Acc_Manopola', 'Acc_Flangia', 'Acc_Rondella'):
 _cz = [p for p in _prof if p.x > 10]
 MAN_PAR = min(_cz, key=lambda p: abs(p.y - AZ)).x + MAN_DY   # faccia anteriore (+Y) del bordo arrotolato, all'asse
 man = man_guscio()
-# ADATTATORE (pezzo a parte): blocco esagonale infilato sulla vite, serrato fra la testa e gli spessori. Davanti ha la
-# sede esagonale della testa (si stringe solo il dado posteriore). La manopola si incastra sull'esagono esterno ed e'
-# tenuta da due viti da legno 4x16 dall'alto, fuori asse (non toccano la M8): per cambiare manopola si tolgono le
-# due viti e la si sfila, l'albero resta montato.
+# ADATTATORE (pezzo a parte), 6/12: spinotto piatto verticale, stretto in X (le dita passano dietro la manopola) e
+# lungo in Z. Infilato sulla M8, serrato fra la testa e il distanziale A. Davanti ha la sede esagonale della testa con i
+# piani sopra e sotto (sono loro a bloccarla: gli spigoli escono di poco dai fianchi). Lo spinotto sta dentro il
+# ricciolo della manopola (y fino a ADA_YT); dietro c'e' un collo tondo Ø14 lungo 21 mm (7/12: e' l'ex distanziale C,
+# fuso qui: la gola dove passano le dita) che si allarga a 45 gradi fino a Ø20 sul distanziale A. La manopola lo
+# abbraccia con un manicotto da 3 mm ed e' tenuta da una vite da legno 4x16 verticale da sotto, sotto la M8.
 SEDE_AF, SEDE_H = 13 + TOL, 5.6                 # sede della testa M8 (13 sul piano, alta 5)
-ADA_AF = 24.0                                   # esagono esterno dell'adattatore (piano in alto e in basso)
-ADA_Y0, ADA_Y1 = TESTA_Y - SEDE_H, 25.6 - SPESS_Y   # dalla bocca della sede agli spessori
-ADA_VX, ADA_VY = 8.0, (TESTA_Y + ADA_Y1) / 2    # viti della manopola: x = +-ADA_VX, a meta' del tratto sul gambo
-MAN_HUB_R = (ADA_AF + TOL) / math.sqrt(3) + 3.5 # mozzo della manopola: parete >= 3.5 attorno all'incastro
-_vz = math.sqrt(MAN_HUB_R ** 2 - ADA_VX ** 2) - 0.9   # appoggio delle teste delle viti (lamatura sul mozzo)
+ADA_W = 15.5                                    # larghezza (X) dello spinotto
+ADA_Z = (AZ - 20.3, AZ + 10.0)                  # estensione in Z (sotto e sopra l'asse)
+ADA_R = 3.0                                     # raggio degli angoli della sezione
+ADA_Y0, ADA_Y1 = TESTA_Y - SEDE_H, 25.6 - SPESS_Y   # dalla bocca della sede al distanziale C
+ADA_YT = -1.0                                   # fine dello spinotto (bordo del ricciolo), poi collo tondo
+ADA_YF = 25.6                                   # 7/12: fine del pezzo, sul distanziale A (distanziale C fuso)
+ADA_COLLO = 7.0                                 # raggio del collo (foro M8 + 2.6)
+MAN_PAR_T = 3.0                                 # parete del manicotto della manopola
+ADA_VY = (TESTA_Y + ADA_YT) / 2                 # vite della manopola: sul tratto del gambo, x = 0
+ADA_VTIP = AZ - M8_HOLE - 2.5                   # punta della vite: 2.5 sotto il foro della M8
+
+
+def ada_sez(d):
+    """Sezione (x, z) dello spinotto allargata di d."""
+    return soften([(AX - ADA_W / 2 - d, ADA_Z[0] - d), (AX + ADA_W / 2 + d, ADA_Z[0] - d),
+                   (AX + ADA_W / 2 + d, ADA_Z[1] + d), (AX - ADA_W / 2 - d, ADA_Z[1] + d)], ADA_R + d)
+
+
+_vb = ADA_Z[0] - MAN_PAR_T                      # fondo del manicotto: testa svasata della vite a filo
 ada = printed('Acc_Adattatore', 'Acceleratore', C_ACC,
-              cyl('Y', (AX, AZ), ADA_AF / math.sqrt(3), ADA_Y0, ADA_Y1, 6),
+              prism(ada_sez(0), 'Y', ADA_Y0, ADA_YT),
+              union=[cyl('Y', (AX, AZ), ADA_COLLO, ADA_YT - 0.5, ADA_YF - DC_L - (DC_RE - ADA_COLLO), 48),  # collo = gola
+                     cone('Y', (AX, AZ), ADA_COLLO, DC_RE, ADA_YF - DC_L - (DC_RE - ADA_COLLO) - 0.01, ADA_YF - DC_L + 0.01, 64),
+                     cyl('Y', (AX, AZ), DC_RE, ADA_YF - DC_L, ADA_YF, 64)],                     # appoggio sul distanziale A
               cut=[cyl('Y', (AX, AZ), SEDE_AF / math.sqrt(3), ADA_Y0 - 1, TESTA_Y, 6),           # sede della testa
-                   cyl('Y', (AX, AZ), M8_HOLE, TESTA_Y - 0.5, ADA_Y1 + 1, 32)]                    # passaggio M8
-                  + [cyl('Z', (AX + sx * ADA_VX, ADA_VY), 3.4 / 2, AZ + _vz - 16 - 1, AZ + 15, 24) for sx in (-1, 1)],
+                   cyl('Y', (AX, AZ), M8_HOLE, TESTA_Y - 0.5, ADA_YF + 1, 32),                    # passaggio M8
+                   cyl('Z', (AX, ADA_VY), 3.4 / 2, ADA_Z[0] - 1, ADA_VTIP + 0.5, 24)],            # preforo della vite
               solver='MANIFOLD')
 chamfer(ada, 0.6)
-put('Acc_VitiManopola', merge(*[merge(cyl('Z', (AX + sx * ADA_VX, ADA_VY), 2.0, AZ + _vz - 16, AZ + _vz, 16),
-                                      cone('Z', (AX + sx * ADA_VX, ADA_VY), 2.0, 4.0, AZ + _vz, AZ + _vz + 2.5, 16))
-                                for sx in (-1, 1)]), 'Acceleratore', C_ACQ, True)
-apply_bool(man, [cyl('Y', (AX, AZ), MAN_HUB_R, ADA_Y0 - 3, ADA_Y1 - 0.5, 64)], 'UNION', 'MANIFOLD')
+remove('Acc_VitiManopola')
+put('Acc_VitiManopola', merge(cyl('Z', (AX, ADA_VY), 2.0, SELLA_ZB + 2.0, ADA_VTIP, 16),          # 4x20: passa la manovella
+                              cone('Z', (AX, ADA_VY), 4.0, 2.0, SELLA_ZB, SELLA_ZB + 2.0, 16)), 'Acceleratore', C_ACQ, True)
+# manicotto fuso nel ricciolo: sezione con angoli r 7 (parete >= 2.2 sugli angoli dell'incastro) e, di fianco, un
+# mento che sale verso il davanti; dietro resta piatto dove appoggia la testa della vite
+_ms = soften([(AX - ADA_W / 2 - MAN_PAR_T, ADA_Z[0] - MAN_PAR_T), (AX + ADA_W / 2 + MAN_PAR_T, ADA_Z[0] - MAN_PAR_T),
+              (AX + ADA_W / 2 + MAN_PAR_T, ADA_Z[1] + MAN_PAR_T), (AX - ADA_W / 2 - MAN_PAR_T, ADA_Z[1] + MAN_PAR_T)], 7.0)
+_mf = soften([(ADA_Y0 - 3, ADA_Z[0] - MAN_PAR_T), (ADA_YT - 0.5, ADA_Z[0] - MAN_PAR_T),
+              (ADA_YT - 0.5, ADA_Z[1] + MAN_PAR_T), (ADA_Y0 - 3, ADA_Z[1] + MAN_PAR_T)], 3.0, {0: 9.0, 1: 1.5})
+_tmp = D.objects.new('_manicotto', D.meshes.new('_manicotto')); bpy.context.scene.collection.objects.link(_tmp)
+prism(_ms, 'Y', ADA_Y0 - 3, ADA_YT - 0.5).to_mesh(_tmp.data)
+apply_bool(_tmp, [prism(_mf, 'X', -30, 30)], 'INTERSECT', 'MANIFOLD')
+_manic = bmesh.new(); _manic.from_mesh(_tmp.data); _me = _tmp.data; D.objects.remove(_tmp); D.meshes.remove(_me)
+
+
+def bm_bool(bm, others, op):
+    """Booleana fra bmesh (MANIFOLD) tramite un oggetto temporaneo; restituisce una bmesh nuova."""
+    t = D.objects.new('_tmpbool', D.meshes.new('_tmpbool')); bpy.context.scene.collection.objects.link(t)
+    bm.to_mesh(t.data); apply_bool(t, others, op, 'MANIFOLD')
+    out = bmesh.new(); out.from_mesh(t.data); me_ = t.data; D.objects.remove(t); D.meshes.remove(me_)
+    return out
+
+
 # foro del pollice (a sinistra, sulla rampa), ovale e perpendicolare alla lamina, con il bordo raccordato
-_pk = min(_prof, key=lambda p: abs(p.x - MAN_POLLICE[1]))
-_i = _prof.index(_pk); _tg = (_prof[_i + 1] - _prof[_i - 1]).normalized()
-_nrm = Vector((0, -_tg.y, _tg.x))                          # normale alla lamina nel piano (y, z)
+# 7/12: piano dell'orecchia = tangente alla lamina sul retro, prolungato indietro. Il centro e l'asse lungo, dati
+# in pianta nel mondo, si riportano nelle coordinate della paletta (prima di rotazione e spostamento)
+_tg = (_prof[1] - _prof[0]).normalized()                   # tangente sul retro nel piano (y, z)
+_e1, _e2, _nrm = Vector((1, 0, 0)), Vector((0, _tg.x, _tg.y)), Vector((0, -_tg.y, _tg.x))
+_aw = math.radians(MAN_ROT_Z)
+_qx, _qy = POL_XY[0] - MAN_SPOST[0] - AX, POL_XY[1] - MAN_SPOST[1]
+_cx = AX + _qx * math.cos(_aw) + _qy * math.sin(_aw); _cy = -_qx * math.sin(_aw) + _qy * math.cos(_aw)
+_czp = _prof[0].y + (_cy - (_prof[0].x + MAN_DY)) / _tg.x * _tg.y
+_dx = math.cos(math.radians(POL_ANG - MAN_ROT_Z)); _dy = math.sin(math.radians(POL_ANG - MAN_ROT_Z))
+_psi = math.atan2(_dy / _tg.x, _dx)                         # angolo dell'asse lungo nel piano dell'orecchia
+_pM = (Matrix.Translation(Vector((_cx, _cy, _czp)) * MM) @ Matrix((_e1, _e2, _nrm)).transposed().to_4x4()
+       @ Matrix.Rotation(_psi, 4, 'Z'))
 _pol = cyl('Z', (0, 0), 1.0, -20, 20, 48)
-bmesh.ops.transform(_pol, matrix=Matrix.Translation(Vector((MAN_POLLICE[0], _pk.x + MAN_DY, _pk.y)) * MM)
-                    @ Vector((0, 0, 1)).rotation_difference(_nrm).to_matrix().to_4x4()
-                    @ Matrix.Diagonal(Vector((MAN_POLLICE[2] / 2, MAN_POLLICE[3] / 2, 1, 1))), verts=_pol.verts)
-apply_bool(man, [_pol, cyl('Y', (AX, AZ), 9.0, -75, ADA_Y0, 48)], 'DIFFERENCE', 'MANIFOLD')   # + foro sulla rampa
+bmesh.ops.transform(_pol, matrix=_pM @ Matrix.Diagonal(Vector((MAN_POLLICE[2] / 2, MAN_POLLICE[3] / 2, 1, 1))), verts=_pol.verts)
+# collare sotto la lamina attorno al foro (anello piu' spesso): parte 3.5 sotto la faccia superiore (non affiora)
+_col = cyl('Z', (0, 0), 1.0, -(MAN_T + POL_COLL[1]), -3.5, 48)
+bmesh.ops.transform(_col, matrix=_pM @ Matrix.Diagonal(Vector((MAN_POLLICE[2] / 2 + POL_COLL[0],
+                                                                 MAN_POLLICE[3] / 2 + POL_COLL[0], 1, 1))), verts=_col.verts)
+# orecchia del pollice: piastra da MAN_T nel piano del retro, inviluppo convesso dell'anello (bordo MAN_BORDO_P) e del
+# retro della lamina: dal bordo sinistro e dal retro si arriva all'anello con due tratti tangenti, senza colli.
+# Coordinate nel piano: u = x, v = lungo la tangente dal retro (v < 0 dietro la lamina)
+from mathutils.geometry import convex_hull_2d
+_R0 = Vector((0, _prof[0].x + MAN_DY, _prof[0].y))
+_uc, _vc = _cx, (_cy - _R0.y) / _tg.x
+_A, _B = MAN_POLLICE[2] / 2 + MAN_BORDO_P, MAN_POLLICE[3] / 2 + MAN_BORDO_P
+_pts = [(_uc + _A * math.cos(t) * math.cos(_psi) - _B * math.sin(t) * math.sin(_psi),
+         _vc + _A * math.cos(t) * math.sin(_psi) + _B * math.sin(t) * math.cos(_psi))
+        for t in (2 * math.pi * k / 72 for k in range(72))]
+_VJ = MAN_RR + 2.0                                          # fin dove l'orecchia entra nella lamina (lamina e piano
+_pts += [(MAN_CX - MAN_W / 2, _VJ), (_uc + 28.0, _VJ)]       # tangente differiscono < 0.1 mm): oltre l'angolo raccordato
+_lob = prism([_pts[i] for i in convex_hull_2d(_pts)], 'Z', -MAN_T, 0)
+bmesh.ops.transform(_lob, matrix=Matrix.Translation(_R0 * MM) @ Matrix((_e1, _e2, _nrm)).transposed().to_4x4(), verts=_lob.verts)
+_lob = bm_bool(_lob, [box(-300, 300, -300, _R0.y + _VJ * _tg.x, -300, 300)], 'INTERSECT')
+# orecchia del bottone 2: piastra nel piano della spondina (x SP_XIN..SP_XIN+MAN_T). Contorno: arco concentrico al bottone (bordo MAN_BORDO attorno al foro) dalla cima (a filo della spondina) giu' fino
+# a 300 gradi, poi una curva morbida che rientra sotto il retro della lamina
+_re = BTN_HOLE / 2 + MAN_BORDO
+_y0 = BTN2_YZ[0] + _re
+_arc = [(BTN2_YZ[0] + _re * math.cos(math.radians(a)), BTN2_YZ[1] + _re * math.sin(math.radians(a))) for a in range(90, 301, 6)]
+# l'orecchia prosegue lungo tutta la spondina seguendone la cima (stesso raccordo d'altezza): il bordo superiore e'
+# un pezzo solo con lo stesso raccordo da 1.5 dall'anello al punto in cui la spondina si spegne
+_bot, _top = [], []
+for _p in _prof:
+    _ws = sp_peso(_p.x)
+    _h = SP_HMIN + max(0.0, SP_ZTOP - _p.y - SP_HMIN) * _ws
+    if _ws > 0 and _h > SP_R + 2.0:
+        _bot.append((_p.x + MAN_DY, _p.y + SP_R + 0.8)); _top.append((_p.x + MAN_DY, _p.y + _h))
+_ear = _arc + _bot + _top[::-1]
+_ear = soften(_ear, 2.0, {len(_arc): 8.0}, min_deg=12.0)
+# 7/12: l'orecchia si divide sul retro della lamina (y _YJ). Davanti la fascia segue la spondina (ruota con la
+# paletta); dietro il disco del bottone si piega attorno a uno spigolo verticale (perno _PJ) di -MAN_ROT_Z, cosi'
+# a paletta ruotata resta perpendicolare a X. Un cilindro sullo spigolo chiude la piega.
+_YJ = _prof[0].x + MAN_DY
+_PJ = (SP_XIN + MAN_T / 2, _YJ)
+_ear_bm = prism(_ear, 'X', SP_XIN, SP_XIN + MAN_T)
+_fascia = bm_bool(_ear_bm, [box(SP_XIN - 5, SP_XIN + MAN_T + 5, _YJ, 50, -40, 80)], 'INTERSECT')
+_disco = bm_bool(_ear_bm, [box(SP_XIN - 5, SP_XIN + MAN_T + 5, -150, _YJ, -40, 80)], 'INTERSECT')
+_zj = [v.co.z / MM for v in _fascia.verts if abs(v.co.y / MM - _YJ) < 0.05]
+_az = math.radians(MAN_ROT_Z)
+_rz2 = lambda x, y: (AX + (x - AX) * math.cos(_az) - y * math.sin(_az), (x - AX) * math.sin(_az) + y * math.cos(_az))
+_TB = (MAN_SPOST[0] + _rz2(*_PJ)[0] - _PJ[0], MAN_SPOST[1] + _rz2(*_PJ)[1] - _PJ[1])   # traslazione netta del disco
+BTN2_W = (BTN2_YZ[0] + _TB[1], BTN2_YZ[1])                # centro del bottone 2 (y, z mondo)
+BTN2_X = SP_XIN + _TB[0]                                  # faccia interna dell'orecchia del bottone 2 (x mondo)
+bmesh.ops.transform(_disco, matrix=Matrix.Translation(Vector((_PJ[0], _PJ[1], 0)) * MM) @ Matrix.Rotation(-_az, 4, 'Z')
+                    @ Matrix.Translation(-Vector((_PJ[0], _PJ[1], 0)) * MM), verts=_disco.verts)
+apply_bool(man, [_col, _lob, _fascia, _disco, cyl('Z', _PJ, MAN_T / 2, min(_zj), max(_zj), 24)], 'UNION', 'MANIFOLD')
+apply_bool(man, [_pol], 'DIFFERENCE', 'MANIFOLD')   # (il vecchio foro Ø18 per infilare la vite non serve piu': c'e' l'adattatore)
+# paletta ruotata e spostata; poi il manicotto, fermo sullo spinotto
+man.data.transform(Matrix.Translation(Vector((MAN_SPOST[0] + AX, MAN_SPOST[1], 0)) * MM) @ Matrix.Rotation(_az, 4, 'Z')
+                   @ Matrix.Translation(Vector((-AX, 0, 0)) * MM))
+apply_bool(man, [_manic], 'UNION', 'MANIFOLD')
 fillet(man, 1.5)
-apply_bool(man, [cyl('X', (SP_YC + MAN_DY, SP_ZC), BTN_HOLE / 2, SP_XIN - 1, SP_XIN + MAN_T + 1, 64),  # bottone 2
-                 cyl('X', (SP_YC + MAN_DY, SP_ZC), SP_INC, SP_XIN - 3, SP_XIN + MAN_T - 3, 64),     # incasso ghiera
-                 cyl('Y', (AX, AZ), (ADA_AF + TOL) / math.sqrt(3), ADA_Y0 - 0.3, ADA_Y1 + 1, 6)]  # incastro sull'adattatore
-                + [cyl('Z', (AX + sx * ADA_VX, ADA_VY), (4 + TOL) / 2, AZ, AZ + 30, 24) for sx in (-1, 1)]   # viti
-                + [cyl('Z', (AX + sx * ADA_VX, ADA_VY), 4.6, AZ + _vz, AZ + 30, 24) for sx in (-1, 1)],      # lamature
+apply_bool(man, [cyl('X', BTN2_W, BTN_HOLE / 2, BTN2_X - 1, BTN2_X + MAN_T + 1, 64),  # bottone 2
+                 cyl('X', BTN2_W, SP_INC, BTN2_X - 3, BTN2_X + MAN_T - 3, 64),     # incasso ghiera
+                 prism(ada_sez(TOL / 2), 'Y', ADA_Y0 - 0.3, ADA_Y1 + 1),                          # incastro sullo spinotto
+                 cyl('Z', (AX, ADA_VY), (4 + TOL) / 2, _vb - 1, ADA_Z[0] + 1, 24),                 # vite
+                 cone('Z', (AX, ADA_VY), 4.4, 2.0, _vb - 0.01, _vb + 2.4, 24)],                    # svasatura
            'DIFFERENCE', 'MANIFOLD')
 
 # ------------------------------------------------------------------ 4b. BARRA SUL DORSO + BOTTONE ARCADE
@@ -1051,8 +1137,8 @@ put('Acc_Bottone', merge(cyl('Y', (AX, BTN_Z), 12, BTN_PAN - 10, BTN_PAN - 3, 48
                          cyl('Y', (AX, BTN_Z), 16.5, BTN_PAN - 3, BTN_PAN, 48),
                          cyl('Y', (AX, BTN_Z), 14.5, BTN_PAN + 3, BTN_PAN + 24, 48),
                          box(-6, 6, BTN_PAN + 24, BTN_PAN + 36, BTN_Z - 10, BTN_Z + 10)), 'Acceleratore', C_BTN, True)
-_c2 = (SP_YC + MAN_DY, SP_ZC)                            # bottone 2, sulla spondina della manopola (gira con lei)
-_pf = SP_XIN + MAN_T - 3                                   # faccia interna del pannello da 3 mm
+_c2 = BTN2_W                                             # bottone 2, sull'orecchia della spondina (gira con la manopola)
+_pf = BTN2_X + MAN_T - 3                                  # faccia interna del pannello da 3 mm
 put('Acc_Bottone2', merge(cyl('X', _c2, 12, _pf - 10, _pf - 3, 48), cyl('X', _c2, 16.5, _pf - 3, _pf, 48),
                           cyl('X', _c2, 14.5, _pf + 3, _pf + 24, 48),
                           box(_pf + 24, _pf + 36, _c2[0] - 6, _c2[0] + 6, _c2[1] - 10, _c2[1] + 10)),
@@ -1079,26 +1165,384 @@ c = acc.constraints.new('LIMIT_ROTATION'); c.use_limit_y = True; c.min_y = 0; c.
 bpy.context.view_layer.update()
 
 ACC_ROT = ['Acc_Manopola', 'Acc_Adattatore', 'Acc_VitiManopola', 'Acc_Bottone2', 'Acc_TestaVite', 'Acc_Albero', 'Acc_Distanziale_A',
-           'Acc_Distanziale_C',
            'Acc_Tamburo', 'Acc_Distanziale_B', 'Acc_DadoPosteriore', 'Acc_Giunto']
 FRE_ROT = ['Fre_Braccio', 'Fre_Perno', 'Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est',
-           'Fre_Distanziale_SX_est', 'Fre_PernoMolle', 'Fre_TestaVite', 'Fre_ViteBlocco', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
+           'Fre_Distanziale_SX_est', 'Fre_TestaVite', 'Fre_ViteBlocco', 'Fre_Rondella_SX', 'Fre_Dado_SX', 'Fre_Giunto',
            'Acc_Supporto', 'Acc_Cuscinetto_A', 'Acc_Cuscinetto_B', 'Acc_DadoPot', 'Acc_Potenziometro',
-           'Acc_Elastico', 'Acc_Torretta', 'Acc_Barra', 'Acc_Bottone', 'Acc_PernoBarra']
+           'Acc_Torretta', 'Acc_Barra', 'Acc_Bottone', 'Acc_PernoBarra']
 for n in ACC_ROT:
     parent_keep(D.objects[n], acc)
 for n in FRE_ROT:
     parent_keep(D.objects[n], fre)
 parent_keep(acc, fre)
 bpy.context.view_layer.update()
+# ------------------------------------------------------------------ 8. AMMORTIZZATORI RC (7/12, al posto di molle ed elastico)
+# Due coilover RC 1/10 uguali (HSP 106004: 90 mm fra i fori a riposo, corsa 22, molla Ø17, occhielli spessi 5 con foro
+# Ø3). Ogni occhiello lavora su un perno perpendicolare al piano in cui l'ammortizzatore si muove.
+#   - FRENO (lato DX): dall'attacco DX sulla vite M8 del braccio (foro del vecchio perno delle molle), inclinato di 46
+#     gradi in giu'-avanti fino a un tassello basso sull'angolo anteriore DX della piastra (solo la vite d'angolo).
+#   - ACCELERATORE (lato DX): da una manovella fissata sotto il manicotto con la vite della manopola (piu' lunga),
+#     verticale fino allo stesso attacco DX. Viaggia tutto con il braccio del freno.
+import numpy as np
+AMM_L, AMM_CORSA = 90.0, 22.0
+OCC_B = (9.0, 5.0)                       # occhiello in basso (stelo): diametro, spessore
+OCC_T = (8.5, 5.0)                       # occhiello in alto (corpo)
+AMM_PIN = 3.0
+C_AMM = (0.80, 0.80, 0.83, 1)
+C_MOLLA_RC = (0.08, 0.08, 0.08, 1)
+FORK_T, FORK_R, FORK_G = 3.0, 5.5, 0.2   # forcelle degli occhielli: spessore, raggio (< collo piatto), gioco per lato
+
+
+def amm_pezzi():
+    """Ammortizzatore lungo +Z locale: (stelo con origine nell'occhiello basso, corpo con origine nell'occhiello alto,
+    molla lungo +Y da 0 a lm, quota della sede bassa sullo stelo, quota della sede alta sul corpo, lm)."""
+    def occ(zc, de, sp, verso, collo):
+        # occhiello piatto (spesso sp) con un collo piatto fino a 'collo' mm dal perno: le forcelle (raggio 5.5) non
+        # toccano mai la parte tonda, a qualunque angolo
+        rx = Matrix.Translation(Vector((0, 0, zc)) * MM) @ Matrix.Rotation(math.pi / 2, 4, 'Y')
+        b = tube('Z', (0, 0), de / 2, AMM_PIN / 2, -sp / 2, sp / 2, 32)
+        bmesh.ops.transform(b, matrix=rx, verts=b.verts)
+        z0, z1 = sorted((zc - verso * de * 0.3, zc - verso * collo))
+        return merge(b, box(-sp / 2, sp / 2, -de * 0.3, de * 0.3, z0, z1))
+    zp = (11.0, 12.5); zc0 = zp[1] + AMM_CORSA + 2.0; zc1 = AMM_L - 12.0; zg = (zc0 + 20.0, zc0 + 23.0)
+    stelo = merge(occ(0, *OCC_B, -1, 6.6), cyl('Z', (0, 0), 3.5, 6.5, zp[0], 24), cyl('Z', (0, 0), 8.7, *zp, 48),
+                  cyl('Z', (0, 0), 1.5, zp[1], zc0 + 18, 16))
+    corpo = merge(cyl('Z', (0, 0), 6.0, zc0, zc1, 48), cyl('Z', (0, 0), 6.4, zg[0] - 4, zc1 - 2, 48),
+                  cyl('Z', (0, 0), 8.6, *zg, 60), hexnut('Z', (0, 0), 11.0, 0.01, zc1, zc1 + 6),
+                  occ(AMM_L, *OCC_T, 1, AMM_L - zc1 - 6 + 0.1))
+    bmesh.ops.translate(corpo, vec=Vector((0, 0, -AMM_L * MM)), verts=corpo.verts)
+    lm = zg[0] - zp[1]
+    # molla: elica con una spira chiusa per parte, lungo +Y
+    fil, de, nsp = 1.2, 17.0, 14.0
+    rm = (de - fil) / 2; att = nsp - 2.0; n = int(nsp * 32); seg = 8
+    pts = []
+    for i in range(n + 1):
+        t = nsp * i / n
+        if t <= 1:
+            y = fil / 2 + t * fil
+        elif t >= nsp - 1:
+            y = lm - fil / 2 - (nsp - t) * fil
+        else:
+            y = 1.5 * fil + (t - 1) / att * (lm - 3 * fil)
+        pts.append(Vector((rm * math.cos(2 * math.pi * t), y, rm * math.sin(2 * math.pi * t))))
+    molla = bmesh.new(); rings = []
+    for i, p in enumerate(pts):
+        tg = (pts[min(i + 1, n)] - pts[max(i - 1, 0)]).normalized()
+        ra = Vector((p.x, 0, p.z)).normalized(); bi = tg.cross(ra).normalized(); ra = bi.cross(tg)
+        rings.append([molla.verts.new((p + (ra * math.cos(2 * math.pi * k / seg) + bi * math.sin(2 * math.pi * k / seg)) * fil / 2) * MM)
+                      for k in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(seg):
+            molla.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    molla.faces.new(rings[0][::-1]); molla.faces.new(rings[-1])
+    return stelo, corpo, molla, zp[1], zg[0] - AMM_L, lm
+
+
+def frame(p0, p1, xax):
+    """Matrice con origine p0 (mm), +Z verso p1, +X lungo xax (perpendicolare)."""
+    z = (Vector(p1) - Vector(p0)).normalized(); x = Vector(xax).normalized(); x = (x - z * x.dot(z)).normalized()
+    y = z.cross(x)
+    m = Matrix((x, y, z)).transposed().to_4x4(); m.translation = Vector(p0) * MM
+    return m
+
+
+def place(o, m, parent=None):
+    """Porta l'origine dell'oggetto (mesh gia' in coordinate mondo) nella matrice m senza spostare la geometria."""
+    o.data.transform(m.inverted()); o.matrix_world = m
+    if parent is not None:
+        parent_keep(o, parent)
+
+
+def punto(name, m, parent):
+    e = D.objects.get(name) or D.objects.new(name, None)
+    for cc in list(e.users_collection):
+        cc.objects.unlink(e)
+    (parent.users_collection[0] if parent else coll('Base')).objects.link(e)
+    e.empty_display_type = 'PLAIN_AXES'; e.empty_display_size = 0.004
+    e.parent = None; e.constraints.clear(); e.matrix_world = m
+    if parent is not None:
+        parent_keep(e, parent)
+    return e
+
+
+def ammortizzatore(pref, pb, pc, xax, coll_name, par_b, par_c):
+    """Ammortizzatore dall'occhiello basso pb (stelo, segue par_b) all'alto pc (corpo, segue par_c), mm mondo a riposo."""
+    stelo, corpo, molla, zs0, zs1, lm = amm_pezzi()
+    mb, mc = frame(pb, pc, xax), frame(pc, Vector(pc) + (Vector(pc) - Vector(pb)), xax)
+    bmesh.ops.transform(stelo, matrix=mb, verts=stelo.verts); bmesh.ops.transform(corpo, matrix=mc, verts=corpo.verts)
+    # la molla e' costruita lungo +Y: la si porta sull'asse (Y locale -> Z del telaio) con origine sulla sede bassa
+    mm_ = mb @ Matrix.Translation(Vector((0, 0, zs0)) * MM) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+    bmesh.ops.transform(molla, matrix=mm_, verts=molla.verts)
+    os_ = put(pref + '_Stelo', stelo, coll_name, C_AMM, True)
+    oc = put(pref + '_Corpo', corpo, coll_name, C_AMM, True)
+    om = put(pref + '_Molla', molla, coll_name, C_MOLLA_RC, True)
+    place(os_, mb, par_b); place(oc, mc, par_c); place(om, mm_, os_)
+    eb = punto(pref + '_PuntoB', mb, par_b); ec = punto(pref + '_PuntoC', mc, par_c)
+    es = punto(pref + '_Sede', mc @ Matrix.Translation(Vector((0, 0, zs1)) * MM), oc)
+    c = os_.constraints.new('LOCKED_TRACK'); c.target = ec; c.track_axis = 'TRACK_Z'; c.lock_axis = 'LOCK_X'
+    c = oc.constraints.new('LOCKED_TRACK'); c.target = eb; c.track_axis = 'TRACK_NEGATIVE_Z'; c.lock_axis = 'LOCK_X'
+    c = om.constraints.new('STRETCH_TO'); c.target = es; c.rest_length = lm * MM; c.volume = 'NO_VOLUME'; c.keep_axis = 'SWING_Y'
+    return os_, oc, om
+
+
+def forcella(c, axis, pin_r=(AMM_PIN + TOL) / 2):
+    """Due dischi (forcella) attorno all'occhiello: c = centro (x, y, z) mm, axis = asse del perno ('X' o 'Y')."""
+    i = 'XYZ'.index(axis); h = OCC_B[1] / 2 + FORK_G
+    uv = [c[k] for k in range(3) if k != i]
+    return [cyl(axis, uv, FORK_R, c[i] + s * h, c[i] + s * (h + FORK_T), 32) for s in (-1, 1)], \
+        cyl(axis, uv, pin_r, c[i] - h - FORK_T - 1, c[i] + h + FORK_T + 1, 16)
+
+
+for _n in ('RC_Ammortizzatore',):                       # anteprima isolata del 6/12: sostituita dai due montati
+    _c = D.collections.get(_n)
+    if _c:
+        for _o in list(_c.objects):
+            D.objects.remove(_o)
+        D.collections.remove(_c)
+
+# ---- 8a/8b (7/12, terza versione "piu' solida"): ammortizzatori diretti, solo i due occhielli per ammortizzatore.
+# La vite M8x70 nel foro del vecchio perno delle molle stringe sul lato DX un solo attacco stampato, chiavettato nella
+# meta' posteriore dell'asola a rombo del braccio (non gira sulla vite), con i due occhielli: freno (perno lungo X) e
+# acceleratore (perno lungo Y). Il freno spinge in giu'-avanti verso un tassello basso sull'angolo della piastra.
+# Gli occhielli stanno in fessure ricavate nel pieno (niente forcelle a dischi).
+for _n in ('Fre_AttaccoAmm_SX', 'Base_SupportoAmm', 'Base_PernoBilanciere', 'Fre_Bilanciere', 'Fre_Tirante', 'Fre_ViteTirante',
+           'Fre_PuntoTirante', 'Acc_StaffaAmm'):
+    remove(_n)
+AMM_RIPOSO = 88.5                          # a riposo gia' compressi di 1.5 mm: tengono il freno sul pad e il gas in battuta
+XF = dict(rond=(19.2, 20.8), dx=(20.8, 36.2))    # attacco DX spesso 15.4: parete esterna dell'occhiello freno da 5
+_slot = OCC_B[1] / 2 + FORK_G
+_gp = lambda xa: (xa - _slot - FORK_T, xa + _slot + FORK_T)
+FRE_ANG = math.radians(-46.0)                                  # direzione dell'ammortizzatore a riposo (giu' in avanti)
+FE0 = (28.5, 47.0, -61.0)
+FA = (FE0[0], FE0[1] + AMM_RIPOSO * math.cos(FRE_ANG), FE0[2] + AMM_RIPOSO * math.sin(FRE_ANG))
+
+
+def _ruota_freno(p, deg):
+    a = math.radians(deg); ry, rz = p[1] - PY, p[2] - PZ
+    return (p[0], PY + ry * math.cos(a) + rz * math.sin(a), PZ - ry * math.sin(a) + rz * math.cos(a))
+
+
+_lf = [math.dist(_ruota_freno(FE0, d), FA) for d in (0, 10, 20, 30)]
+print("freno: ammortizzatore " + " -> ".join(f"{l:.1f}" for l in _lf) + f" mm a 0/10/20/30 gradi (corsa {AMM_CORSA:.0f})")
+_hull = lambda pts: [pts[i] for i in convex_hull_2d(pts)]
+_circ = lambda c, r, n=24: [(c[0] + r * math.cos(t), c[1] + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+
+
+def fan(c, r0, r1, a0, a1, n=16):
+    """Settore di corona (y,z) attorno a c fra gli angoli a0..a1 (gradi da +Y verso +Z)."""
+    A = np.radians(np.linspace(a0, a1, n))
+    return [(c[0] + r1 * math.cos(a), c[1] + r1 * math.sin(a)) for a in A] + \
+           [(c[0] + r0 * math.cos(a), c[1] + r0 * math.sin(a)) for a in A[::-1]]
+
+
+# -- tassello fisso (Base_TorrettaAmm): un blocco basso sull'angolo anteriore DX della piastra, fissato solo dalla vite
+# d'angolo del banco (6 mm piu' lunga, in una lamatura). Il fianco interno sta a 0.25 dal piede della culla: la spinta
+# dell'ammortizzatore (a x 28.5, dentro la vite a x 43) lo farebbe girare verso la culla, che lo ferma.
+PD = PT - PIASTRA_T
+_ang_av = (_x1 - 7, _y1 - 7)
+_fy, _fz = FA[1], FA[2]
+_ty1 = _fy + 6.0                      # muso: 6 davanti al perno
+_top = _fz + 6.5
+_prof_out = soften([(80.0, PT), (_ty1, PT), (_ty1, _top), (_y1 - 6, _top), (80.0, PT + 8.0)], 3.0)   # x 32.6..50
+_prof_in = soften([(98.5, PT), (_ty1, PT), (_ty1, _top), (98.5, PT + 9.0)], 2.0)                       # x 22.8..32.6
+_sw = (FA[0] - _slot, FA[0] + _slot)
+# il corpo dell'ammortizzatore (r 6.4, dado 6.35) ruota verso dietro-alto: vuoto oltre 5.8 mm dal perno su x 21.5..35.5
+_fan_t = prism(fan((_fy, _fz), 5.9, 60, 65, 195), 'X', 21.0, 36.0)
+_slot_t = prism(fan((_fy, _fz), 0.0, 60, 95, 170), 'X', *_sw)
+tor_amm = printed('Base_TorrettaAmm', 'Base', C_BASE,
+                  prism(_prof_out, 'X', 32.25, _x1),
+                  union=[prism(_prof_in, 'X', _gp(FA[0])[0], 32.7)],
+                  r=1.5, floor=PT,
+                  cut=[_fan_t, _slot_t,
+                       cyl('X', (_fy, _fz), OCC_T[0] / 2 + 0.25, *_sw, 32),
+                       cyl('X', (_fy, _fz), (AMM_PIN + TOL) / 2, _gp(FA[0])[0] - 1, _x1 + 1, 16),         # M3x25 passante
+                       cyl('X', (_fy, _fz), 5.9 / math.sqrt(3), _x1 - 5.0, _x1 + 0.01, 6),                 # dado M3 dal fianco esterno
+                       cyl('Z', _ang_av, (4 + TOL) / 2, PT - 1, _top + 1, 24),
+                       cyl('Z', _ang_av, 5.0, PT + 6.0, _top + 1, 32),                                     # lamatura: vite +6
+                       cone('Z', _ang_av, (4 + TOL) / 2, 4.6, PT + 6 - 2.5, PT + 6.01, 24)],
+                  solver='MANIFOLD')
+
+# ACCELERATORE: perno della manovella sul lato DX (scende girando il gas), ammortizzatore verticale fino all'attacco
+MAN_R, MAN_PHI0, AMM_Y = 29.0, 20.0, 28.0   # raggio, angolo a riposo (gradi da +X verso +Z, visto dall'utente), piano
+_phi = math.radians(MAN_PHI0)
+GC = (AX + MAN_R * math.cos(_phi), AMM_Y, AZ + MAN_R * math.sin(_phi))
+GB = (GC[0], AMM_Y, GC[2] - AMM_RIPOSO)
+_phi1 = math.radians(MAN_PHI0 - ACC_CORSA)
+_gc1 = (AX + MAN_R * math.cos(_phi1), AZ + MAN_R * math.sin(_phi1))
+print(f"acceleratore: ammortizzatore {AMM_RIPOSO:.1f} -> {math.dist((_gc1[0], _gc1[1]), (GB[0], GB[2])):.1f} mm")
+# -- attacco sul braccio: stretto dalla M8, chiavettato nella meta' posteriore dell'asola a rombo (la coppia dei due
+# ammortizzatori attorno alla M8 va sulle pareti a 45 gradi dell'asola, non sull'attrito). Il lato interno attorno alla
+# M8 copia il fianco inclinato del braccio (0.25 di gioco) e prende il posto della rondella DX.
+_key = [(42.4, -57.0), (51.0, -47.1), (51.0, -66.6)]           # meta' posteriore del rombo, 0.5 di gioco
+_e = FE0[1:]
+_arm_off = arm_at(0)
+bmesh.ops.translate(_arm_off, vec=Vector((0.25 * MM, 0, 0)), verts=_arm_off.verts)
+att_dx = printed('Fre_AttaccoAmm_DX', 'Freno', C_FRE,
+                 prism(soften(_hull(_circ(PERNO_BR, 8.0) + _circ(_e, 6.5) + _circ((GB[1], GB[2]), 5.5) + _circ((GB[1] - 2.2, GB[2]), 5.5)
+                                    + _circ((44.5, -55.5), 2.0) + _circ((50.0, -49.0), 2.0)), 2.0), 'X', *XF['dx']),
+                 union=[prism(soften(_key, 1.5), 'X', 6.0, XF['dx'][0] + 0.5),                    # chiave nel rombo
+                        cyl('X', PERNO_BR, 8.0, 14.0, XF['dx'][0] + 0.5, 48)],                    # appoggio sul braccio
+                 r=1.0,
+                 cut=[_arm_off, cyl('X', PERNO_BR, M8_HOLE, 13.0, XF['dx'][1] + 1, 32),
+                      box(13.0, XF['dx'][0] - 0.01, PERNO_BR[0] - 9, PERNO_BR[0] - 6.5, PERNO_BR[1] - 9, PERNO_BR[1] + 9),  # labbro culla
+                      cyl('X', _e, (AMM_PIN + TOL) / 2, FE0[0] + _slot - 0.01, XF['dx'][1] + 1.0, 16),   # M3x20 dall'esterno,
+                      cyl('X', _e, 1.25, 13.0, FE0[0] - _slot + 0.01, 16),                              # filettata nel pieno
+                      cyl('X', _e, OCC_B[0] / 2 + 0.25, FE0[0] - _slot, FE0[0] + _slot, 32),
+                      prism(fan(_e, 0.0, 30, -100, 25), 'X', FE0[0] - _slot, FE0[0] + _slot),
+                      prism(fan(_e, 6.1, 40, -100, 25), 'X', 19.0, 38.5),
+                      box(15.0, 40.0, 0.0, GB[1] + 9.3, GB[2] + 10.5, 0.0),   # colonna dell'ammortizzatore del gas
+                      cyl('Y', (GB[0], GB[2]), (AMM_PIN + TOL) / 2, GB[1] - _slot - 6.0, GB[1] + _slot, 16),
+                      cyl('Y', (GB[0], GB[2]), 1.25, GB[1], GB[1] + _slot + 7.0, 16),   # M3x16 da dietro, filettata (davanti c'e' la M8)
+                      cyl('Y', (GB[0], GB[2]), OCC_B[0] / 2 + 0.25, GB[1] - _slot, GB[1] + _slot, 32),
+                      box(XF['dx'][0] - 1, XF['dx'][1] + 1, GB[1] - _slot, GB[1] + _slot, GB[2], GB[2] + 30),
+                      cyl('Z', (GB[0], GB[1]), 4.5, GB[2] + 6.0, GB[2] + 30, 32)],
+                 solver='MANIFOLD')
+_xh = XF['dx'][1] + 1.6                                   # sotto la testa: rondella M8 (16 x 1.6)
+put('Fre_VitePerno', merge(cyl('X', PERNO_BR, 4, _xh - 70.0, _xh, 32),                                   # M8x70
+                           hexnut('X', PERNO_BR, 13, 0.5, _xh, _xh + 5.3),
+                           tube('X', PERNO_BR, 8, 4.2, XF['dx'][1], _xh),
+                           tube('X', PERNO_BR, 8, 4.2, -XF['rond'][1], -XF['rond'][0]),
+                           hexnut('X', PERNO_BR, 13, 4.1, -XF['rond'][1] - 8.0, -XF['rond'][1])), 'Freno', C_ACQ, True)
+for _o in (att_dx, D.objects['Fre_VitePerno']):
+    parent_keep(_o, fre)
+
+# -- manovella piena (mobile con la manopola): suola sotto il manicotto (vite della manopola) + una sola anima
+# triangolare fino alla testa con la fessura dell'occhiello; M3x25 da davanti, dado in una sede sul retro.
+# Secondo attacco dietro: la suola prosegue sotto la lamina fino a un pilastrino (MAN_AN) che sale al fondo della
+# lamina; una M3x20 svasata scende dal lato del palmo attraverso la lamina in un dado infilato di lato nel pilastrino.
+# L'ammortizzatore spinge in su la testa (y 28): senza questo attacco la manovella farebbe leva sul bordo del manicotto
+# (lungo 8) e la vite da legno, 3 mm dietro, lavorerebbe a ~10 volte la forza dell'ammortizzatore.
+MAN_AN, MAN_AN_Z = (10.0, -27.0), 14.5        # attacco posteriore (x, y) e cima del pilastrino prima del taglio
+
+
+def _bm_w(o):
+    bm = bm_of(o); bmesh.ops.transform(bm, matrix=o.matrix_world.copy(), verts=bm.verts); return bm
+
+_tb = SELLA_ZB
+_ymax = GC[1] - 8.5 - 1.6
+_man_obj = D.objects['Acc_Manopola']
+_cut_man = bmesh.new(); _cut_man.from_mesh(_man_obj.data)
+bmesh.ops.transform(_cut_man, matrix=_man_obj.matrix_world.copy(), verts=_cut_man.verts)
+_cut_man.normal_update()
+for _v in _cut_man.verts:                     # sagoma della manopola gonfiata di 0.15: gioco di montaggio
+    _v.co += _v.normal * (0.15 * MM) * _v.calc_shell_factor()
+_hx = (GC[0] - 5.5, GC[0] + 5.5)
+# forma morbida: una sola suola sagomata (sotto il manicotto, avanti fino all'anima, indietro fino al pilastrino),
+# pilastrino tondo un po' conico, anima con il fianco sinistro raccordato largo, testa tonda sopra il perno
+_web = soften([(-4.0, _tb), (_hx[1], _tb), (_hx[1], GC[2] + 2.0), (_hx[0], GC[2] + 2.0), (13.0, -4.0), (-4.0, _tb + 7.0)],
+              6.0, {0: 3.0, 1: 3.0, 2: 1.0, 3: 6.0, 4: 12.0, 5: 6.0})          # fianco sinistro concavo
+_head_y = (8.0, GC[1] + _slot + FORK_T + 0.5)
+_testa = soften(_hull(_circ((GC[0], GC[2]), 5.5, 32) + _circ((GC[0], GC[2] + 2.0), 5.5, 32)), 1.0)
+_suola = soften([(-13.0, ADA_VY - 5.0), (2.0, -14.0), (MAN_AN[0] - 6, MAN_AN[1] - 4), (MAN_AN[0] + 6, MAN_AN[1] - 4),
+                 (18.0, -14.0), (_hx[1], -4.0), (_hx[1], 8.5), (-4.0, 8.5), (-4.0, -1.8), (-13.0, -1.8)], 5.0,
+                {8: 2.0, 9: 2.0})
+manov = printed('Acc_Manovella', 'Acceleratore', C_ACC,
+                box(-13.0, 8.0, ADA_VY - 5.0, -1.8, _tb, -12.0),                           # linguetta sotto il manicotto
+                union=[prism(_suola, 'Z', _tb, _tb + 6.0),                                   # suola
+                       prism(_web, 'Y', 8.0, _ymax),                                         # anima piena
+                       prism(_testa, 'Y', *_head_y),                                         # testa attorno al perno
+                       cone('Z', MAN_AN, 8.0, 6.0, _tb, MAN_AN_Z, 48)],                     # pilastrino
+                r=2.0, floor=_tb,
+                cut=[_cut_man, _bm_w(D.objects['Acc_Adattatore']),
+                     prism(ada_sez(TOL / 2 + 0.3), 'Y', ADA_Y0 - 1, ADA_YT + 0.5),         # niente pellicola nel manicotto
+                     cyl('Z', MAN_AN, (3 + TOL) / 2, _tb - 1, MAN_AN_Z + 1, 16),             # M3x20 dall'alto
+                     cyl('Z', MAN_AN, 5.9 / math.sqrt(3), -1.0, 1.6, 6),                      # dado M3 ...
+                     box(MAN_AN[0], MAN_AN[0] + 8, MAN_AN[1] - 2.95, MAN_AN[1] + 2.95, -1.0, 1.6),   # ... infilato da DX
+                     cyl('Z', (AX, ADA_VY), (4 + TOL) / 2, _tb - 1, -10, 24),
+                     cone('Z', (AX, ADA_VY), 4.4, 2.0, _tb - 0.01, _tb + 2.4, 24),
+                     cyl('Y', (GC[0], GC[2]), (AMM_PIN + TOL) / 2, _head_y[0] - 1, _head_y[1] + 1, 16),
+                     cyl('Y', (GC[0], GC[2]), 5.9 / math.sqrt(3), _head_y[0] - 0.01, _head_y[0] + 5.0, 6),
+                     cyl('Y', (GC[0], GC[2]), OCC_T[0] / 2 + 0.25, GC[1] - _slot, GC[1] + _slot, 32),
+                     box(GC[0] - 10, GC[0] + 10, GC[1] - _slot, GC[1] + _slot, GC[2] - 30, GC[2])],
+                solver='MANIFOLD')
+parent_keep(manov, acc)
+# foro nella lamina per la M3 dell'attacco posteriore (su quella gia' stampata: si fora dal basso attraverso il
+# pilastrino, poi si svasa dal lato del palmo)
+apply_bool(D.objects['Acc_Manopola'], [cyl('Z', MAN_AN, (3 + TOL) / 2, MAN_AN_Z - 8, MAN_AN_Z + 10, 16),
+                                       cone('Z', MAN_AN, (3 + TOL) / 2, 3.2, 16.4, 18.0, 24),
+                                       cyl('Z', MAN_AN, 3.2, 18.0 - 0.01, 30, 24)], 'DIFFERENCE', 'MANIFOLD')
+put('Acc_ViteManovella', merge(cone('Z', MAN_AN, 1.5, 2.9, 16.5, 18.0, 16), cyl('Z', MAN_AN, 1.5, -2.0, 16.6, 16),   # M3x20
+                               hexnut('Z', MAN_AN, 5.5, 1.5, -0.9, 1.5)), 'Acceleratore', C_ACQ, True)
+parent_keep(D.objects['Acc_ViteManovella'], acc)
+
+ammortizzatore('Fre_Amm', FE0, FA, (1, 0, 0), 'Freno', att_dx, None)
+ammortizzatore('Acc_Amm', GB, GC, (0, 1, 0), 'Acceleratore', att_dx, manov)
+bpy.context.view_layer.update()
+
+# ---- 4d (7/12): SQUADRETTA A L CON UN BOTTONE SUL DORSO, avvitata alla spondina della manopola (prova: la barra sul
+# dorso con il bottone nella torretta resta com'e', poi si sceglie quale tenere). Gamba verticale sulla faccia esterna
+# della spondina (tratto piano: y -76..-52, z 16..42), due viti M3 svasate dal lato della mano in asole verticali
+# (+-SQ_REG mm di regolazione dell'altezza), braccio orizzontale sopra il dorso con un Sanwa OBSF-30 rivolto in giu':
+# alzando il dorso lo si preme. Gira e frena con la manopola, quindi resta sempre sopra la mano. Il bottone sta
+# dietro la barra (verso il polso): le due soluzioni non si toccano a nessun angolo di gas e freno.
+SQ_YC = -64.0                              # centro della gamba sulla spondina (y mondo)
+SQ_BTN = (22.0, -74.0)                     # centro del bottone 3 (x, y mondo)
+SQ_PAN = 62.0                              # faccia sotto del pannello: pulsante a z SQ_PAN - 10 (circa la barra)
+SQ_FORI_Z, SQ_FORI_S = 36.0, 7.0           # viti nella spondina: quota e distanza dal centro della gamba
+SQ_REG = 6.0                               # regolazione in altezza (+-) con le asole
+SQ_T, SQ_W, SQ_Z0 = 6.0, 22.0, 26.0        # gamba: spessore, larghezza, fondo (resta sopra la piega della lamina)
+_sa = math.radians(MAN_ROT_Z)
+_es = Vector((-math.sin(_sa), math.cos(_sa), 0))           # lungo la spondina (verso +y)
+_em = Vector((-math.cos(_sa), -math.sin(_sa), 0))          # dalla faccia esterna verso la mano
+_xf = 67.9 + (SQ_YC + 70.0) * math.tan(-_sa)               # faccia esterna rilevata: x 67.9 a y -70, inclinata di 25 gradi
+_M_sq = Matrix(((_es.x, _em.x, 0, _xf * MM), (_es.y, _em.y, 0, SQ_YC * MM), (0, 0, 1, 0), (0, 0, 0, 1)))
+
+
+def _loc(bm):
+    """Da coordinate locali della spondina (s lungo la faccia, m verso la mano da fuori, z) al mondo."""
+    bmesh.ops.transform(bm, matrix=_M_sq, verts=bm.verts)
+    return bm
+
+
+_wl = lambda s_, m_: tuple((Vector((_xf, SQ_YC, 0)) + _es * s_ + _em * m_)[:2])
+_zt = SQ_PAN + 5.0
+# forma: gamba rastremata con il fondo tondo (contorno nel piano della spondina), piega curva verso il braccio (raccordo
+# interno r ~9 al posto del fazzoletto), braccio a goccia che si allarga attorno al bottone; raccordi da 2
+_LW0, _LW1 = 12.0, 8.0                     # mezza larghezza della gamba: in basso (alle viti) e in cima
+_gamba = prism(soften([(-_LW0, SQ_Z0), (_LW0, SQ_Z0), (_LW1 + 1.0, SQ_PAN - 6.0), (_LW1, _zt), (-_LW1, _zt),
+                       (-_LW1 - 1.0, SQ_PAN - 6.0)], 6.0, {2: 12.0, 5: 12.0}), 'Y', -SQ_T - 1.5, 17.0)
+_piega = prism(soften([(-SQ_T - 0.2, SQ_Z0 - 1), (-0.2, SQ_Z0 - 1), (-0.2, SQ_PAN), (16.0, SQ_PAN), (16.0, _zt),
+                       (-SQ_T - 0.2, _zt)], 2.0, {2: 9.0, 5: 4.0}), 'X', -_LW0 - 1, _LW0 + 1)
+_arm_poly = [_wl(sv, mv) for sv in (-_LW1, _LW1) for mv in (-SQ_T - 0.2, 14.0)] + \
+            _circ(SQ_BTN, BTN_HOLE / 2 + MAN_BORDO, 32)
+_asola = lambda s_: merge(box(s_ - (3 + TOL) / 2, s_ + (3 + TOL) / 2, -SQ_T - 1, 0.5, SQ_FORI_Z - SQ_REG, SQ_FORI_Z + SQ_REG),
+                         *[cyl('Y', (s_, SQ_FORI_Z + d), (3 + TOL) / 2, -SQ_T - 1, 0.5, 16) for d in (-SQ_REG, SQ_REG)])
+squadra = printed('Acc_SquadraBottone', 'Acceleratore', C_ACC,
+                  _loc(bm_bool(_piega, [_gamba], 'INTERSECT')),                                          # gamba + piega
+                  union=[prism(soften(_hull(_arm_poly), 12.0), 'Z', SQ_PAN, _zt)],                         # braccio a goccia
+                  r=2.0, floor=_zt,
+                  cut=[_loc(_asola(-SQ_FORI_S)), _loc(_asola(SQ_FORI_S)),
+                       cyl('Z', SQ_BTN, BTN_HOLE / 2, SQ_PAN - 1, _zt + 1, 64),                        # foro a scatto
+                       cyl('Z', SQ_BTN, SP_INC, SQ_PAN + 3, _zt + 1, 64)],                             # incasso: pannello da 3
+                  solver='MANIFOLD')
+# fori nella manopola (nel modello; su quella gia' stampata si fanno a mano usando la squadretta come dima)
+apply_bool(D.objects['Acc_Manopola'],
+           [_loc(merge(cyl('Y', (sv, SQ_FORI_Z), (3 + TOL) / 2, -1.0, MAN_T + 1.0, 16),
+                       cone('Y', (sv, SQ_FORI_Z), (3 + TOL) / 2, 3.2, MAN_T - 1.8, MAN_T + 0.01, 24)))   # svasatura lato mano
+            for sv in (-SQ_FORI_S, SQ_FORI_S)], 'DIFFERENCE', 'MANIFOLD')
+_c3 = SQ_BTN
+put('Acc_Bottone3', merge(cyl('Z', _c3, 12, SQ_PAN - 10, SQ_PAN - 3, 48), cyl('Z', _c3, 16.5, SQ_PAN - 3, SQ_PAN, 48),
+                          cyl('Z', _c3, 14.5, SQ_PAN + 3, SQ_PAN + 24, 48),
+                          box(_c3[0] - 6, _c3[0] + 6, _c3[1] - 10, _c3[1] + 10, SQ_PAN + 24, SQ_PAN + 36)),
+    'Acceleratore', C_BTN, True)
+put('Acc_VitiSquadra', merge(*[_loc(merge(cone('Y', (sv, SQ_FORI_Z), 1.5, 2.9, MAN_T - 1.6, MAN_T, 16),     # M3x16 svasate
+                                          cyl('Y', (sv, SQ_FORI_Z), 1.5, MAN_T - 16.0, MAN_T - 1.6, 16),
+                                          hexnut('Y', (sv, SQ_FORI_Z), 5.5, 1.5, -SQ_T - 0.2 - 4.0, -SQ_T - 0.2)))
+                               for sv in (-SQ_FORI_S, SQ_FORI_S)]), 'Acceleratore', C_ACQ, True)
+for _n in ('Acc_SquadraBottone', 'Acc_Bottone3', 'Acc_VitiSquadra'):
+    parent_keep(D.objects[_n], acc)
+bpy.context.view_layer.update()
+
 # orientamento di stampa: direzione (nel modello a riposo) che va verso il piatto. check_meccanica.py misura le sporgenze
 STAMPA = {'Fre_Braccio': (0, 0, 1), 'Acc_Supporto': (0, 1, 0), 'Acc_Torretta': (0, 0, 1), 'Acc_Barra': (-1, 0, 0),
-          'Acc_Tamburo': (0, -1, 0), 'Acc_Giunto': (0, 1, 0), 'Fre_Giunto': (-1, 0, 0), 'Acc_Distanziale_A': (0, 1, 0), 'Acc_Adattatore': (0, 1, 0), 'Acc_Distanziale_C': (0, 1, 0), 'Acc_Distanziale_B': (0, 1, 0),
-          'Acc_Manopola': (1, 0, 0), 'Base_Culla': (0, 0, -1), 'Base_AncoraMolle': (0, 0, -1),
-          'Base_Carrello': (0, -NY, -NZ), 'Base_Pomello': (0, _ty, _tz), 'Base_SupportoPot_Freno': (0, 0, -1),
+          'Acc_Tamburo': (0, -1, 0), 'Acc_Giunto': (0, 1, 0), 'Fre_Giunto': (-1, 0, 0), 'Acc_Distanziale_A': (0, 1, 0), 'Acc_Adattatore': (0, -1, 0), 'Acc_Distanziale_B': (0, 1, 0),
+          'Acc_Manopola': (0.663, -0.383, 0.643),  # 7/12: inclinata, meno sporgenze (supporti ad albero)
+          'Base_Culla': (0, 0, -1), 'Base_SupportoPot_Freno': (0, 0, -1),
           'Base_PadRiposo': (1, 0, 0), 'Base_PadFinecorsa': (1, 0, 0), 'Base_Piastra': (0, 0, -1)}
 for n in ('Fre_Distanziale_DX_int', 'Fre_Distanziale_SX_int', 'Fre_Distanziale_DX_est', 'Fre_Distanziale_SX_est'):
     STAMPA[n] = (1, 0, 0)
+STAMPA.update({'Base_TorrettaAmm': (0, 0, -1), 'Fre_AttaccoAmm_DX': (1, 0, 0),
+               'Acc_Manovella': (0, 0, -1), 'Acc_SquadraBottone': (0, 0, 1)})
 for n, d in STAMPA.items():
     D.objects[n]['stampa'] = [float(c) for c in d]
 print("meccanica generata")
