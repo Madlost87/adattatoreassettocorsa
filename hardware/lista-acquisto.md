@@ -1,5 +1,7 @@
 # Lista della spesa – Pedaliera ESP32 + cambio sequenziale
 
+> Lista dell'**idea iniziale** (pedaliera modulare), superata. Quella attuale è [lista-componenti.md](lista-componenti.md).
+
 Prezzi indicativi (EUR, 2026) da store tipo AliExpress/Amazon/negozi di elettronica. "Q.tà" include ricambi consigliati.
 
 ## 1. Elettronica centralina

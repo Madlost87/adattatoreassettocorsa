@@ -1,5 +1,7 @@
 # Meccanica acceleratore + freno a mano
 
+> Questo documento descrive la **v1**. La versione attuale è la v2: vedi [hardware/README.md](../README.md).
+
 Modello: [asnuovagen.blend](asnuovagen.blend). Le parti nuove sono generate da
 [scripts/build_meccanica.py](scripts/build_meccanica.py), che è parametrico: si cambia una misura in testa al file e lo si
 rilancia. [scripts/check_meccanica.py](scripts/check_meccanica.py) verifica le collisioni lungo tutta la corsa.

@@ -1,5 +1,7 @@
 ## Why
 
+> **Nota (15/12/2026):** specifica iniziale, superata. Il progetto è diventato una leva a mano con ESP32 DevKit V1: vedi il README.
+
 Per guidare in Assetto Corsa su PC Windows servono acceleratore e freno analogici e due comandi per cambiare marcia (su/giù). Le pedaliere commerciali costano e sono poco personalizzabili. Con un ESP32 economico, due potenziometri e due pulsanti si può costruire un controller fai-da-te, riconosciuto da Windows come normale periferica di gioco senza driver, con pedali modulari sostituibili o aggiornabili in modo indipendente.
 
 ## What Changes
