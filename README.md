@@ -1,10 +1,25 @@
 # SETUP GAS: freno, acceleratore e cambio a mano per Assetto Corsa
 
-Un joystick costruito da zero per guidare con una mano sola: **si spinge** la leva per frenare, **si ruota** la manopola per
-accelerare e due pulsanti arcade cambiano marcia. Qui ci sono i pezzi da stampare in 3D, il cablaggio, il firmware
-dell'ESP32 e l'app per Windows.
+**Freno, gas e cambio in una mano sola.** Un controller per Assetto Corsa progettato da zero: si stampa in 3D, si monta con
+viteria comune e si collega al PC con un ESP32.
 
-![Schema di cablaggio](hardware/cablaggio/schema_dall_alto.png)
+![La leva v2](hardware/immagini/leva_v2.jpg)
+
+## La leva v2
+
+<img src="hardware/immagini/leva_v2_movimento.gif" alt="Gas e freno in movimento" width="480">
+
+- **Gas:** si ruota la manopola con il pollice nell'anello, 0–40°.
+- **Freno:** si spinge la leva in avanti, 0–30°.
+- **Cambio:** due pulsanti arcade, uno per il mignolo e uno sul dorso della mano.
+- **Ritorno con ammortizzatori veri:** due coilover da auto RC 1/10, uno per il gas e uno per il freno.
+- **Rotazioni su cuscinetti:** quattro 608, quelli degli skateboard.
+- **Pochi pezzi:** 12 parti stampate e un telaio unico da avvitare al banco.
+
+![Vista posteriore con i due ammortizzatori](hardware/immagini/leva_v2_retro.jpg)
+
+*Immagini generate dal modello Blender, non foto: i colori sono indicativi.*
+Modello, STL e lista dei pezzi: [hardware/](hardware/README.md).
 
 ## Come funziona
 
@@ -18,6 +33,8 @@ dell'ESP32 e l'app per Windows.
 | Freno | spinta della leva, 0–30° | GPIO35 | asse Y |
 | Marcia su | pulsante 1 | GPIO25 | pulsante 1 |
 | Marcia giù | pulsante 2 | GPIO26 | pulsante 2 |
+
+![Schema di cablaggio](hardware/cablaggio/schema_dall_alto.png)
 
 I lati dei potenziometri vanno a **3V3** e **GND** (mai a VIN, che porta 5 V), l'altro capo dei pulsanti a GND.
 
@@ -48,7 +65,7 @@ Cosa fare adesso: [PROSSIMI-PASSI.md](PROSSIMI-PASSI.md).
 ## Costruirlo
 
 1. **Stampare e montare** i pezzi: [hardware/README.md](hardware/README.md).
-2. **Collegare i fili** seguendo lo schema qui sopra, con l'USB staccata.
+2. **Collegare i fili** seguendo lo [schema](hardware/cablaggio/schema_dall_alto.png), con l'USB staccata.
 3. **Compilare e caricare il firmware:**
 
    ```bash

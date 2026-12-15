@@ -1,6 +1,6 @@
 # Hardware
 
-![Vista d'insieme del cablaggio](cablaggio/schema_insieme.png)
+![La leva v2, vista posteriore](immagini/leva_v2_retro.jpg)
 
 ## Versione attuale: v2
 
@@ -11,6 +11,7 @@
 | [lista-componenti.md](lista-componenti.md) | cosa comprare e cosa stampare |
 | [blender/cablaggio.blend](blender/cablaggio.blend) | schema dei collegamenti in 3D, con quattro viste e la tabella dei fili |
 | [cablaggio/](cablaggio/) | lo stesso schema in PNG: [dall'alto](cablaggio/schema_dall_alto.png), [insieme](cablaggio/schema_insieme.png), [scheda](cablaggio/schema_scheda.png) |
+| [immagini/](immagini/) | render della leva e animazione di gas e freno |
 | [cad/](cad/FONTI.md) | modello della ESP32 DevKit V1 e la sua provenienza |
 
 **Meccanica in breve:** il braccio del freno ruota in basso su due cuscinetti 608; in cima porta l'albero della manopola
@@ -27,6 +28,7 @@ blender -b $V2 --python $S/build_v2.py -- salva      # ricostruisce la meccanica
 blender -b $V2 --python $S/check_v2.py               # collisioni e battute su tutta la corsa
 blender -b $V2 --python $S/export_piatto_v2.py       # STL
 blender -b --factory-startup --python $S/build_cablaggio.py   # schema di cablaggio
+blender -b $V2 --python $S/render_promo.py            # render di presentazione
 ```
 
 `export_piatto_v2.py` crea anche `stl/v2/piatto_v2.stl`, con tutti i pezzi su un piatto solo. Supera i 100 MB ammessi da
