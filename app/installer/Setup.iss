@@ -1,6 +1,6 @@
 ; Compilare su Windows con Inno Setup 6: ISCC.exe Setup.iss
 #define AppName "SETUP GAS"
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 [Setup]
 AppName={#AppName}
 AppVersion={#AppVersion}

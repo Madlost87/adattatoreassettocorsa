@@ -16,6 +16,9 @@ sealed class MainForm : Form
     private readonly Label values = new() { AutoSize = true };
     private readonly Label buttons = new() { AutoSize = true };
     private readonly ProgressBar gas = new() { Maximum = 100, Width = 480, Height = 32 };
+    private readonly Label gasTitle = new() { AutoSize = true, Text = "Gas" };
+    private readonly Label brakeTitle = new() { AutoSize = true, Text = "Freno" };
+    private readonly ProgressBar brake = new() { Maximum = 100, Width = 480, Height = 32 };
     private readonly ComboBox debounce = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly NumericUpDown custom = new() { Minimum = 2, Maximum = 30, Value = 5 };
     private readonly Timer timer = new() { Interval = 100 };
@@ -29,8 +32,8 @@ sealed class MainForm : Form
         this.autoPort = autoPort;
         autoReconnect = autoPort != null;
         if (autoReconnect) WindowState = FormWindowState.Minimized;
-        Text = "SETUP GAS – Configurazione acceleratore";
-        ClientSize = new Size(550, 520);
+        Text = "SETUP GAS – Configurazione gas e freno";
+        ClientSize = new Size(570, 720);
         var panel = new FlowLayoutPanel {
             Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown,
             WrapContents = false, Padding = new Padding(18), AutoScroll = true
@@ -44,7 +47,7 @@ sealed class MainForm : Form
             autoReconnect = false;
             Disconnect();
         });
-        panel.Controls.AddRange(new Control[] { state, bridge, gas, values, buttons, response });
+        panel.Controls.AddRange(new Control[] { state, bridge, gasTitle, gas, brakeTitle, brake, values, buttons, response });
         panel.Controls.Add(new Label { Text = "Cambio", AutoSize = true });
         debounce.Items.AddRange(new[] { "Rapida (3 ms)", "Standard (5 ms)", "Più stabile (12 ms)", "Personalizzata" });
         debounce.SelectedIndex = 1;
@@ -52,9 +55,8 @@ sealed class MainForm : Form
         panel.Controls.Add(custom);
         AddButton(panel, "Applica per provare", () => Send("DEBOUNCE " + Debounce()));
         AddButton(panel, "Salva filtro sull'ESP32", () => { Send("DEBOUNCE " + Debounce()); Send("DEBOUNCE SAVE"); });
-        AddButton(panel, "Imposta 0%", () => Send("CAL ZERO"));
-        AddButton(panel, "Imposta 100%", () => Send("CAL FULL"));
-        AddButton(panel, "Salva sull'ESP32", () => Send("CAL SAVE"));
+        AddCalibration(panel, "Calibrazione gas", "CAL");
+        AddCalibration(panel, "Calibrazione freno", "BRAKE");
         AddButton(panel, "Azzera contatori", () => Send("COUNTERS CLEAR"));
         timer.Tick += (_, _) => {
             Reconnect();
@@ -62,6 +64,16 @@ sealed class MainForm : Form
         };
         timer.Start();
         RefreshPorts();
+    }
+
+    private void AddCalibration(FlowLayoutPanel panel, string title, string command)
+    {
+        panel.Controls.Add(new Label { Text = title, AutoSize = true });
+        var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+        AddButton(row, "Imposta 0%", () => Send(command + " ZERO"));
+        AddButton(row, "Imposta 100%", () => Send(command + " FULL"));
+        AddButton(row, "Salva sull'ESP32", () => Send(command + " SAVE"));
+        panel.Controls.Add(row);
     }
 
     private static void AddButton(FlowLayoutPanel panel, string title, Action action)
@@ -133,13 +145,18 @@ sealed class MainForm : Form
         ControllerSample? sample = connection.Sample;
         if (sample == null)
         {
-            gas.Value = 0;
+            gas.Value = brake.Value = 0;
             values.Text = "In attesa di dati";
             buttons.Text = "";
             return;
         }
         gas.Value = sample.Gas * 100 / 65535;
-        values.Text = $"ADC grezzo: {sample.Adc}   Gas: {gas.Value}%   Filtro: {sample.Debounce}/{sample.Saved} ms";
+        brake.Value = sample.Brake * 100 / 65535;
+        gasTitle.Text = $"Gas: {gas.Value}%   (ADC {sample.Adc}{(sample.Calibrated ? "" : ", da calibrare")})";
+        brakeTitle.Text = connection.HasBrake
+            ? $"Freno: {brake.Value}%   (ADC {sample.BrakeAdc}{(sample.BrakeCalibrated ? "" : ", da calibrare")})"
+            : "Freno: serve il firmware 1.1.0";
+        values.Text = $"Filtro pulsanti: {sample.Debounce}/{sample.Saved} ms";
         buttons.Text = sample.Buttons < 0
             ? $"Marcia su: {sample.Up} conferme   Marcia giù: {sample.Down} conferme"
             : $"Marcia su: {((sample.Buttons & 1) != 0 ? "premuto" : "rilasciato")} ({sample.Up})   " +
@@ -152,7 +169,9 @@ sealed class MainForm : Form
         connection = null;
         state.Text = "Disconnesso";
         bridge.Text = response.Text = values.Text = buttons.Text = "";
-        gas.Value = 0;
+        gas.Value = brake.Value = 0;
+        gasTitle.Text = "Gas";
+        brakeTitle.Text = "Freno";
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)

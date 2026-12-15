@@ -1,3 +1,3 @@
 #pragma once
-#define GAS_FIRMWARE_VERSION "1.0.0"
+#define GAS_FIRMWARE_VERSION "1.1.0"
 
