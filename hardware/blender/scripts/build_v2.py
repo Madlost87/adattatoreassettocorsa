@@ -12,8 +12,9 @@ Acc_VitiSquadra (bottone sul dorso sulla L) sono quelli della v1 e seguono la ma
 Pezzi stampati (mm, Z in alto, mano sul lato -Y):
   Base_Telaio      piastra + spalle dei cuscinetti del freno + finecorsa + parete del potenziometro + attacco basso
                    dell'ammortizzatore del freno, un solo pezzo
-  Fre_Braccio      braccio del freno + supporto dell'albero del gas + parete del potenziometro del gas + attacchi dei
-                   due ammortizzatori + denti di finecorsa del gas, un solo pezzo
+  Fre_Braccio      braccio del freno
+  Acc_Supporto     supporto dell'albero del gas + parete del potenziometro del gas + denti di finecorsa del gas
+  Fre_AttaccoAmm   attacco dei due ammortizzatori sul fianco del braccio
   Acc_Mozzo        spinotto nella manopola + collo + manovella dell'ammortizzatore + dente di finecorsa, un solo pezzo
   Fre_Giunto, Acc_Giunto   manicotti dei potenziometri con il dado M8 incassato
   Fre_Distanziale, Acc_Distanziale   anelli fra gli anelli interni dei cuscinetti (serrati, non girano)
@@ -313,7 +314,7 @@ apply_bool(mozzo, [_cut_man,
 FA_YZ = (FA[1], FA[2])
 _pl = soften([(-84.0, -45.2), (50.0, -45.2), (50.0, FA[1] + 10.0), (14.0, FA[1] + 10.0), (6.0, 102.0), (-84.0, 102.0)],
              8.0, {3: 6.0, 4: 6.0})
-_ang = [(x, y) for x in (-77.0, 43.0) for y in (-38.2, 95.0)]                    # fori sul banco (come prima)
+_ang = [(x, y) for x in (-62.0, 44.0) for y in (12.0, 100.0)]                      # viti nel legno: agli angoli della pianta compatta
 # sella: le due spalle e il blocco sotto il mozzo sono un solo corpo simmetrico (x -33..33), scavato dentro
 _sella = soften(_hull(_circ((PY, PZ), 17.0, 48) + [(PY - 31.0, PT - 3.0), (PY + 25.0, PT - 3.0)]), 6.0)
 _parete = prism(soften([(PY - 14, PT - 3.0), (PY + 14, PT - 3.0), (PY + 10, PZ + 6), (PY, PZ + 11), (PY - 10, PZ + 6)], 6.0),
@@ -354,12 +355,12 @@ _cx, _cz = sum(p[0] for p in _sw) / len(_sw), sum(p[1] for p in _sw) / len(_sw)
 _sw = [(_cx + (p[0] - _cx) * (1 + 1.0 / math.hypot(p[0] - _cx, p[1] - _cz)),
         _cz + (p[1] - _cz) * (1 + 1.0 / math.hypot(p[0] - _cx, p[1] - _cz))) for p in _sw]
 _spazzata = [prism(_sw, 'X', -FRE_BRG + 0.01, FRE_BRG - 0.01)]
-# ---- linea unica: la base e' una foglia. Pelle sottile a ciottolo + nervature dalla sella alle 4 viti del banco, alla
-# pinna del potenziometro e (a dorso) all'occhiello dell'ammortizzatore; fra le nervature finestre organiche.
+# ---- linea unica: la base e' una foglia compatta. Piastra piena da 6 a ciottolo + nervature corte dalla sella alle 4 viti
+# del banco, alla pinna del potenziometro e (a dorso) all'occhiello dell'ammortizzatore.
 # La sella e' una duna: guance piatte dove appoggiano i cuscinetti, che si allargano in basso come contrafforti.
 GB_ = Griglia((-92.0, -52.0, PB - 0.6), (60.0, 127.0, PZ + 21.0), 0.4)
 _X, _Y, _Z = GB_.x, GB_.y, GB_.z
-PELLE = 4.0
+PELLE = 6.0
 
 
 def _vena(p0, p1, w0, h0, w1, h1):
@@ -380,7 +381,7 @@ def _box2(x0, x1, y0, y1):
 
 
 VENE = [((-26.0, 28.0), _ang[0]), ((-26.0, 76.0), _ang[1]), ((26.0, 28.0), _ang[2]), ((26.0, 76.0), _ang[3])]
-_v = [_vena(p0, p1, 9.0, 20.0, 6.5, 12.0) for p0, p1 in VENE]
+_v = [_vena(p0, p1, 10.0, 20.0, 8.0, 12.0) for p0, p1 in VENE]
 _v.append(_vena((-30.0, PY), (-64.0, PY), 8.0, 17.0, 6.0, 12.0))                          # verso la pinna del pot
 # pianta a ciottolo: inviluppo delle viti, della pinna e dell'attacco dell'ammortizzatore
 # contorno a membrana: lati concavi tesi fra le torrette (e l'attacco dell'ammortizzatore), offset 11 mm
@@ -395,21 +396,11 @@ def _lato(p0, p1, sag, n=16):
 
 
 _FAP = (30.0, FA[1] + 4.0)
-_peb = (_lato(_ang[0], _ang[2], 10.0) + _lato(_ang[2], _ang[3], 8.0) + _lato(_ang[3], _FAP, 0.0, 4)
-        + _lato(_FAP, _ang[1], 8.0) + _lato(_ang[1], _ang[0], 10.0))
-_pd = _poly2(_X, _Y, _peb) - 11.0
+_peb = (_lato(_ang[0], _ang[2], 4.0) + _lato(_ang[2], _ang[3], 3.0) + _lato(_ang[3], _FAP, 0.0, 4)
+        + _lato(_FAP, _ang[1], 3.0) + _lato(_ang[1], _ang[0], 4.0))
+_pd = _poly2(_X, _Y, _peb) - 10.0
 _d = smax(_pd, _Z - (PB + PELLE), 2.0)
-# finestre: dentro il ciottolo (bordo 7), lontano dalle nervature, dalla sella, dalle viti, dalla pinna e dal dorso
-_w = _pd + 7.0
-for _, dpw in _v:
-    _w = smax(_w, 5.0 - dpw, 5.0)
-_w = smax(_w, 7.0 - _box2(-42.0, 42.0, PY - 31.0, PY + 25.0), 5.0)
-_w = smax(_w, 7.0 - _box2(-95.0, -55.0, PY - 20.0, PY + 20.0), 5.0)
-_w = smax(_w, 7.0 - _box2(22.0, 39.0, 76.0, FA[1] + 12.0), 5.0)
-for xy in _ang:
-    _w = smax(_w, 15.0 - np.sqrt((_X - xy[0]) ** 2 + (_Y - xy[1]) ** 2), 5.0)
-_d = smax(_d, -_w, 1.5)
-del _w
+# niente finestre: piastra piena (va avvitata su un banco di legno rigido, conta la robustezza)
 for dv, _ in _v:
     _d = smin(_d, dv, 5.0)
 del _v

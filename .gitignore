@@ -23,3 +23,9 @@ Thumbs.db
 *.blend1
 *.blend2
 hardware/blender/preview/
+
+# Backup completi delle schede: possono contenere le credenziali Wi-Fi
+firmware/backup/
+
+# Tutti i pezzi su un piatto: oltre il limite di 100 MB di GitHub (si rigenera con export_piatto_v2.py)
+hardware/stl/v2/piatto_v2.stl
