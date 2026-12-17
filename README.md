@@ -36,16 +36,17 @@ Modello, STL e lista dei pezzi: [hardware/](hardware/README.md).
 
 ![Schema di cablaggio](hardware/cablaggio/schema_dall_alto.png)
 
-I lati dei potenziometri vanno a **3V3** e **GND** (mai a VIN, che porta 5 V), l'altro capo dei pulsanti a GND.
+I lati dei potenziometri vanno a **3V3** e al **GND accanto al 3V3** (mai a VIN, che porta 5 V); l'altro capo dei pulsanti va
+all'altro GND, quello accanto a VIN. I due gruppi hanno ciascuno il suo WAGO da 3.
 
 ## Stato del progetto (15 dicembre 2026)
 
 | Parte | Stato |
 |---|---|
 | Meccanica v2 | modello finito, 0 collisioni nel controllo automatico, STL pronti; montaggio ancora da provare |
-| Cablaggio | schema 3D pronto, pin controllati contro il firmware |
+| Cablaggio | fatto sulla leva (17 dicembre 2026), schema 3D con pin controllati contro il firmware |
 | Firmware 1.0.0 (solo gas) | funzionante sulla DevKit V1 |
-| Firmware 1.1.0 (gas + freno) | compilato, **non ancora provato sulla scheda** |
+| Firmware 1.1.0 (gas + freno) | compilato (anche in `firmware/dist/devkit-v1/`), **non ancora provato sulla scheda** |
 | GasSetup 1.1.0 | compilato, **non ancora provato su Windows** |
 
 Cosa fare adesso: [PROSSIMI-PASSI.md](PROSSIMI-PASSI.md).
@@ -66,14 +67,16 @@ Cosa fare adesso: [PROSSIMI-PASSI.md](PROSSIMI-PASSI.md).
 
 1. **Stampare e montare** i pezzi: [hardware/README.md](hardware/README.md).
 2. **Collegare i fili** seguendo lo [schema](hardware/cablaggio/schema_dall_alto.png), con l'USB staccata.
-3. **Compilare e caricare il firmware:**
+3. **Caricare il firmware** già compilato, da Windows o da Linux (fa prima il backup della scheda):
 
    ```bash
-   cd firmware
-   pio run -e esp32-wroom-32
+   python -m pip install -r firmware/scripts/requirements.txt
+   python firmware/scripts/scheda_v1.py carica
    ```
 
-   Primo caricamento su una scheda nuova: indirizzi in [docs/devkit-v1.md](docs/devkit-v1.md).
+   Per ricompilarlo: `pio run -e esp32-wroom-32` nella cartella `firmware`. Primo caricamento su una scheda nuova:
+   indirizzi in [docs/devkit-v1.md](docs/devkit-v1.md). Con Claude Code basta chiedere «fammi partire tutto»:
+   la procedura è in [CLAUDE.md](CLAUDE.md).
 4. **Su Windows** installare vJoy (dispositivo 1 con assi X e Y e 2 pulsanti) e GasSetup, poi calibrare gas e freno.
 5. **In Assetto Corsa** assegnare X al gas, Y al freno e i pulsanti 1 e 2 alle marce. GasSetup resta aperto mentre si gioca.
 

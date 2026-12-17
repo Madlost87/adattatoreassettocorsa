@@ -1,28 +1,30 @@
 # Prossimi passi
 
-Punto della situazione al 15 dicembre 2026. Da riprendere in quest'ordine.
+Punto della situazione al 17 dicembre 2026. Da riprendere in quest'ordine.
 
-## 1. Prova sul tavolo
+## 1. Cablaggio
 
-- [ ] Collegare i fili con l'**USB staccata**, secondo lo [schema](hardware/cablaggio/schema_dall_alto.png):
-  WAGO da 5 per i GND, WAGO da 3 per il 3V3, gas su D34, freno su D35, marcia su su D25, marcia giù su D26.
-- [ ] Potenziometri **B10K**. Se ce n'è uno solo, va sul freno.
-- [ ] Condensatori da 100 nF vicino alla scheda: D34–GND e D35–GND.
-- [ ] Col tester: 3V3 e GND **non** devono essere in corto, niente su VIN.
-- [ ] Collegare la DevKit V1 al PC Linux e controllare: `firmware/scripts/scheda_v1.py stato`.
-- [ ] Caricare il firmware 1.1.0: `firmware/scripts/scheda_v1.py carica`.
-- [ ] Muovere gas e freno e premere i pulsanti: `firmware/scripts/scheda_v1.py test`.
-  A comandi fermi, i valori non devono muoversi premendo i pulsanti.
-- [ ] Se qualcosa va storto: `firmware/scripts/scheda_v1.py ripristina` rimette la scheda com'era.
-  Il backup è in `firmware/backup/`, **solo sul PC Linux**: non è su GitHub perché può contenere la password del Wi-Fi.
+- [x] Fili collegati sulla leva secondo lo [schema](hardware/cablaggio/schema_dall_alto.png) (17 dicembre 2026):
+  tre WAGO da 3: 3V3 dei potenziometri; GND dei potenziometri al GND accanto al 3V3; GND dei pulsanti al GND accanto a VIN.
+  Gas su D34, freno su D35, marcia su su D25, marcia giù su D26. Potenziometri **B10K**.
+- [ ] Condensatori da 100 nF vicino alla scheda: D34–GND e D35–GND (se non già messi).
+- [ ] Col tester, USB staccata: 3V3 e GND **non** devono essere in corto, niente su VIN.
 
-## 2. Prova su Windows
+## 2. Prima accensione su Windows
 
-- [ ] Chiudere il vecchio GasSetup (tiene occupata la porta COM).
-- [ ] Copiare `release/1.1.0/` e aggiungere `vJoyInterface.dll`, presa dalla cartella della versione vecchia.
-- [ ] In «Configure vJoy», dispositivo 1: attivare l'asse Y.
-- [ ] Calibrare gas e freno, salvare sull'ESP32, assegnare i comandi in Assetto Corsa e provare in pista.
-- [ ] Aggiornare il collegamento dell'avvio automatico, se usato.
+Si fa dal PC Windows aprendo la repo con Claude Code e chiedendo «fammi partire tutto»: la procedura completa è in
+[CLAUDE.md](CLAUDE.md). In breve:
+
+- [ ] Python, .NET 8 SDK e vJoy 2.2.2.0 installati; `pip install -r firmware/scripts/requirements.txt`.
+- [ ] Vecchio GasSetup chiuso (tiene occupata la porta COM).
+- [ ] `python firmware/scripts/scheda_v1.py stato`: la scheda risponde.
+- [ ] `python firmware/scripts/scheda_v1.py carica`: firmware 1.1.0 caricato (fa da solo il backup della scheda).
+- [ ] `python firmware/scripts/scheda_v1.py test --secondi 30`: gas, freno e pulsanti rispondono, valori stabili.
+  Se qualcosa va storto: `python firmware/scripts/scheda_v1.py ripristina`.
+- [ ] GasSetup 1.1.0 compilato (`dotnet publish app/GasSetup/GasSetup.csproj -c Release`), con `vJoyInterface.dll` accanto.
+- [ ] In «Configure vJoy», dispositivo 1: assi X e Y, 2 pulsanti.
+- [ ] Gas e freno calibrati e salvati sull'ESP32; comandi assegnati in Assetto Corsa; prova in pista.
+- [ ] Collegamento dell'avvio automatico aggiornato, se usato.
 
 ## 3. Montaggio nella leva
 

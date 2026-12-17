@@ -8,10 +8,10 @@ seriale e GasSetup per la calibrazione e il joystick virtuale. Il target
 |---|---|
 | Centrale del potenziometro gas | GPIO34 (ADC1) |
 | Centrale del potenziometro freno | GPIO35 (ADC1), dal firmware 1.1.0 |
-| Laterali dei due potenziometri | 3V3 e GND (mai VIN/5V) |
+| Laterali dei due potenziometri | 3V3 e il GND accanto al 3V3 (mai VIN/5V) |
 | Marcia su, contatto NO | GPIO25 |
 | Marcia giù, contatto NO | GPIO26 |
-| COM dei due pulsanti | GND |
+| COM dei due pulsanti | il GND accanto a VIN |
 
 Compilazione con `pio run -e esp32-wroom-32` dalla directory `firmware`.
 Il target usa la tabella a due slot OTA da 4 MB e UART0 a 115200 8N1.
@@ -37,7 +37,7 @@ e password OTA sulla nuova scheda prima di utilizzarlo.
 ## Freno (firmware e GasSetup 1.1.0)
 
 Schema 3D: `hardware/blender/cablaggio.blend`, immagini in `hardware/cablaggio/`.
-Si rigenera con `hardware/blender/scripts/build_cablaggio.py`, che legge i pin dal firmware.
+Si rigenera con `hardware/blender/scripts/build_cablaggio.py`, che legge i pin dal firmware, e le immagini con `render_cablaggio.py`.
 
 Il freno è l'asse **Y** di vJoy: abilitarlo in *Configure vJoy*, dispositivo 1. Senza asse Y
 il gas continua a funzionare e GasSetup lo segnala. La calibrazione del freno è separata da
@@ -50,8 +50,10 @@ BRAKE?                             -> ADC, valore e calibrazione del freno
 BRAKE ZERO | FULL | SAVE | CLEAR   -> calibrazione del freno
 ```
 
-Script per la DevKit V1 (`firmware/scripts/scheda_v1.py`): `stato`, `test`, `carica`
-(scrive solo l'applicazione) e `ripristina` (rimette il backup completo della flash).
+Script per la DevKit V1 (`firmware/scripts/scheda_v1.py`, Windows e Linux, `pip install -r firmware/scripts/requirements.txt`):
+`porte`, `stato`, `test [--secondi N]`, `backup`, `carica` (scrive solo l'applicazione, prima fa il backup se manca) e
+`ripristina` (rimette il backup completo della flash). La porta si trova da sola, altrimenti `--port COM3`.
+Senza PlatformIO, `carica` usa il firmware già compilato in `firmware/dist/devkit-v1/`.
 Il backup è in `firmware/backup/`, escluso da Git perché può contenere credenziali Wi-Fi.
 La versione 1.1.0 è compilata ma non ancora provata sulla scheda.
 

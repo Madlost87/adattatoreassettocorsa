@@ -5,8 +5,8 @@
 - 2 × Potenziometro **B10K** lineare Ø16, albero 6 mm lungo 15 mm, boccola M7
 - 2 × Pulsante arcade Sanwa OBSF-30
 - 2 × Condensatore ceramico 100 nF (fra D34 e GND, fra D35 e GND, vicino alla scheda)
-- 1 × WAGO 221-415, 5 fori (GND)
-- 1 × WAGO 221-413, 3 fori (3V3)
+- 3 × WAGO 221-413, 3 fori: uno per il 3V3 dei potenziometri, uno per il GND dei potenziometri
+  (al GND accanto al 3V3), uno per il GND dei pulsanti (al GND accanto a VIN)
 - Cavo schermato 4 × 0,22 mm², circa 2 m (schermo a GND solo dal lato dell'ESP32)
 
 ## Meccanica

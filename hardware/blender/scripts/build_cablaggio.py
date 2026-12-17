@@ -165,7 +165,8 @@ def morsetto(nome, p, n, m, verso):
 potenziometro('gas', -50, 96); potenziometro('freno', -100, 96)
 pulsante('giu', -50, -88); pulsante('su', -100, -88)
 M3 = morsetto('Morsetto_3V3', (12, 72), 3, ROSSO, '-Y')
-MG = morsetto('Morsetto_GND', (-152, 0), 5, NERO, '+X')
+MP = morsetto('Morsetto_GND_potenziometri', (44, 72), 3, NERO, '-Y')   # GND destro, accanto al 3V3: solo i potenziometri
+MB = morsetto('Morsetto_GND_pulsanti', (-152, 0), 3, NERO, '+X')       # GND sinistro: solo i pulsanti
 
 # ---------------------------------------------------------------- fili
 FILI = []
@@ -217,35 +218,43 @@ filo('ESP32 3V3', 'morsetto 3V3', ROSSO, dal_pin('DX', '3V3', ROSSO, QR) + [(34,
 for i, k, lane in ((0, 'gas', 54), (1, 'freno', 47)):
     t = T[k, '3V3']
     filo('morsetto 3V3', f'{k} 3V3', ROSSO, [M3[i] + Vector((0, 3, 0)), (M3[i].x, 58, 4.2), (M3[i].x, lane, QR), (t.x, lane, QR)] + a_terminale(t, QR, -1))
-# GND: pin sinistro -> morsetto nero -> due potenziometri e due pulsanti
-y = POS['SX', 'GND'][1]
-filo('ESP32 GND', 'morsetto GND', NERO, dal_pin('SX', 'GND', NERO, QN) + [(-118, y, QN), (-118, MG[2].y, QN), (-136, MG[2].y, 4.2), MG[2] - Vector((3, 0, 0))])
-for i, k, vx, lane, dy in ((4, 'freno', -132, 60, -1), (3, 'gas', -125, 40, -1), (0, 'su', -132, -50, 1), (1, 'giu', -125, -40, 1)):
+# GND dei potenziometri: pin destro (accanto al 3V3) -> morsetto nero da 3 -> gas e freno
+y = POS['DX', 'GND'][1]
+filo('ESP32 GND destro', 'morsetto GND pot', NERO, dal_pin('DX', 'GND', NERO, QN) + [(MP[2].x, y, QN), (MP[2].x, 58, 4.2), MP[2] + Vector((0, 3, 0))])
+for i, k, lane in ((0, 'gas', 40), (1, 'freno', 33)):
     t = T[k, 'GND']
-    filo('morsetto GND', f'{k} GND', NERO, [MG[i] - Vector((3, 0, 0)), (-139, MG[i].y, 4.2), (vx, MG[i].y, QN), (vx, lane, QN), (t.x, lane, QN)] + a_terminale(t, QN, dy))
+    filo('morsetto GND pot', f'{k} GND', NERO, [MP[i] + Vector((0, 3, 0)), (MP[i].x, 58, 4.2), (MP[i].x, lane, QN), (t.x, lane, QN)] + a_terminale(t, QN, -1))
+# GND dei pulsanti: pin sinistro -> morsetto nero da 3 -> marcia su e giu'
+y = POS['SX', 'GND'][1]
+filo('ESP32 GND sinistro', 'morsetto GND puls', NERO, dal_pin('SX', 'GND', NERO, QN) + [(-118, y, QN), (-118, MB[2].y, QN), (-136, MB[2].y, 4.2), MB[2] - Vector((3, 0, 0))])
+for i, k, vx, lane in ((0, 'su', -132, -50), (1, 'giu', -125, -40)):
+    t = T[k, 'GND']
+    filo('morsetto GND puls', f'{k} GND', NERO, [MB[i] - Vector((3, 0, 0)), (-139, MB[i].y, 4.2), (vx, MB[i].y, QN), (vx, lane, QN), (t.x, lane, QN)] + a_terminale(t, QN, 1))
 
 # ---------------------------------------------------------------- controllo: ogni terminale ha il suo filo, dal pin giusto
 capi = {(f[1], f[2]) for f in FILI}
 attesi = {(f'ESP32 D{PIN[k]}', f'{k} centrale') for k in ('gas', 'freno')} | {(f'ESP32 D{PIN[k]}', f'pulsante {k}') for k in ('su', 'giu')} \
-    | {('ESP32 3V3', 'morsetto 3V3'), ('ESP32 GND', 'morsetto GND'), ('morsetto 3V3', 'gas 3V3'), ('morsetto 3V3', 'freno 3V3')} \
-    | {('morsetto GND', f'{k} GND') for k in ('gas', 'freno', 'su', 'giu')}
-assert capi == attesi and len(FILI) == 12, capi ^ attesi
+    | {('ESP32 3V3', 'morsetto 3V3'), ('morsetto 3V3', 'gas 3V3'), ('morsetto 3V3', 'freno 3V3')} \
+    | {('ESP32 GND destro', 'morsetto GND pot')} | {('morsetto GND pot', f'{k} GND') for k in ('gas', 'freno')} \
+    | {('ESP32 GND sinistro', 'morsetto GND puls')} | {('morsetto GND puls', f'{k} GND') for k in ('su', 'giu')}
+assert capi == attesi and len(FILI) == 13, capi ^ attesi
 for n, da, a, _, _, p0, p1 in FILI:
     if da.startswith('ESP32'):
-        x, yy = POS['DX' if da.endswith('3V3') else 'SX', da.split()[1]]
+        x, yy = POS['DX' if da.endswith(('3V3', 'destro')) else 'SX', da.split()[1]]
         assert abs(p0.x - x) < .01 and abs(p0.y - yy) < .01, (da, p0)
     if not a.startswith('morsetto'):
         k = a.replace('pulsante ', '').split()[0]; r = a.split()[-1]; r = r if r in ('3V3', 'GND') else 'segnale'
         assert (p1.xy - T[k, r].xy).length < 2.5, (a, p1, T[k, r])
 
 # ---------------------------------------------------------------- etichette
-scatola('Piano', (-192, -122, -2), (58, 134, 0), mat('Piano', (0.6, 0.62, 0.65), 0.9), 'Base', 0.8)
+scatola('Piano', (-192, -122, -2), (60, 134, 0), mat('Piano', (0.6, 0.62, 0.65), 0.9), 'Base', 0.8)
 z = 0.05
 for t, p, s in (('GAS', (-50, 121, z), 9), ('FRENO', (-100, 121, z), 9),
                 ('MARCIA SU', (-100, -108, z), 7), ('MARCIA GIÙ', (-50, -108, z), 7),
                 ('ESP32 DevKit V1', (3, -42, z), 7), ('USB verso il PC', (3, -52, z), 5),
-                ('3V3', (12, 90, z), 9), ('GND', (-176, 0, z), 9)):
-    testo('Nome_' + t, t, p, s, SCURO)
+                ('3V3', (12, 90, z), 9), ('GND', (44, 90, z), 9), ('potenziometri', (28, 100, z), 5),
+                ('GND', (-176, 6, z), 9), ('pulsanti', (-176, -4, z), 5)):
+    testo(f'Nome_{t}_{p[0]:.0f}', t, p, s, SCURO)
 for k in ('gas', 'freno'):
     for r, s in (('3V3', '3V3'), ('segnale', f'D{PIN[k]}'), ('GND', 'GND')):
         testo(f'Piedino_{k}_{r}', s, (T[k, r].x, T[k, r].y + 4.6, T[k, r].z + 1.1), 1.9, BIANCO)
@@ -253,7 +262,7 @@ for k in ('su', 'giu'):
     for r, s in (('GND', 'GND'), ('segnale', f'D{PIN[k]}')):
         testo(f'Piedino_{k}_{r}', s, (T[k, r].x, T[k, r].y - 13, 32.0), 3.2, BIANCO)
 for lato, n, t, m in (('SX', f'D{PIN["gas"]}', 'GAS', COL['gas']), ('SX', f'D{PIN["freno"]}', 'FRENO', COL['freno']), ('SX', f'D{PIN["su"]}', 'SU', COL['su']),
-                      ('SX', f'D{PIN["giu"]}', 'GIÙ', COL['giu']), ('SX', 'GND', 'GND', NERO), ('DX', '3V3', '3V3', ROSSO)):
+                      ('SX', f'D{PIN["giu"]}', 'GIÙ', COL['giu']), ('SX', 'GND', 'PULS.', NERO), ('DX', 'GND', 'POT.', NERO), ('DX', '3V3', '3V3', ROSSO)):
     x, y = POS[lato, n]; v = -1 if lato == 'SX' else 1; w = 19
     a, b = sorted((x + v * 2.6, x + v * (2.6 + w)))
     scatola(f'Targa_{lato}_{n}', (a, y - 1.17, ALZA + 2.6), (b, y + 1.17, ALZA + 3.2), m, 'Etichette')
@@ -281,7 +290,7 @@ for scr in D.screens:                                          # apre il file gi
             sp = ar.spaces.active; sp.shading.type = 'SOLID'; sp.shading.color_type = 'MATERIAL'; sp.shading.show_cavity = True
             sp.clip_end = 5000; sp.overlay.show_floor = False; sp.region_3d.view_perspective = 'CAMERA'
 
-righe = '\n'.join(f'{n:2d}  {da:14s} -> {a:16s} {m}' for n, da, a, m, *_ in FILI)
-D.texts.new('Tabella fili').write('N   da                a                colore\n' + righe + '\n')
+righe = '\n'.join(f'{n:2d}  {da:18s} -> {a:18s} {m}' for n, da, a, m, *_ in FILI)
+D.texts.new('Tabella fili').write('N   da                    a                     colore\n' + righe + '\n')
 bpy.ops.wm.save_as_mainfile(filepath=os.path.normpath(USCITA), compress=True)
 print('CABLAGGIO OK\n' + righe)
