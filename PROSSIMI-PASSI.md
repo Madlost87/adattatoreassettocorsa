@@ -25,8 +25,9 @@ Si fa dal PC Windows aprendo la repo con Claude Code e chiedendo «fammi partire
   con `vJoyInterface.dll` accanto.
 - [x] In «Configure vJoy», dispositivo 1: assi X e Y, almeno 2 pulsanti (già così: X, Y, Z e 8 pulsanti).
 - [x] Gas e freno calibrati e salvati sull'ESP32 (17 dicembre 2026).
-- [ ] Comandi assegnati in Assetto Corsa; prova in pista.
-- [ ] Collegamento dell'avvio automatico, se si vuole (oggi non ce n'è nessuno).
+- [x] Comandi assegnati in Assetto Corsa; prova in pista (17 dicembre 2026).
+- [x] Avvio automatico: collegamento «GasSetup 1.1.0» con `--port COM3` in `shell:startup` e sul desktop.
+- [ ] Log di GasSetup (quando e perché si chiude o perde la scheda), per capire subito un eventuale nuovo blocco.
 
 ## 3. Montaggio nella leva
 

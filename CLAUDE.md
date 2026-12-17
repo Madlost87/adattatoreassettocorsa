@@ -32,8 +32,10 @@ al GND **accanto al 3V3**; GND dei pulsanti all'altro GND, **accanto a VIN**. Og
   Compilato con `-p:SelfContained=false` (exe da circa 270 KB, usa il .NET 8 installato) invece dei 150 MB autonomi.
 - Il potenziometro del freno va montato con la leva rilasciata a metà corsa (circa 2000 ADC): se a riposo legge vicino
   a 0 o 4095 la leva lo porta fuori scala e la calibrazione dà «intervallo troppo piccolo».
-- Non ancora fatto: assegnare i comandi in Assetto Corsa e provare in pista; nessun avvio automatico in `shell:startup`.
-  Il vecchio GasSetup 1.0.0 resta nella cartella del vecchio lavoro.
+- Provato in Assetto Corsa: gas, freno e marce funzionano. Una volta si è bloccato tutto perché GasSetup si era chiuso
+  (nessun crash, nessuno scollegamento USB): era stato avviato dalla sessione di Claude, che può chiuderlo con sé.
+- **Avvio automatico attivo**: collegamento «GasSetup 1.1.0» in `shell:startup` e sul desktop, con `--port COM3`
+  (parte ridotto a icona e si riconnette da solo). Il vecchio GasSetup 1.0.0 resta nella cartella del vecchio lavoro.
 
 ## «Fammi partire tutto»: la procedura su Windows
 
@@ -76,6 +78,9 @@ backup di questa scheda. Chiedi prima il sì all'utente.
 ## Regole
 
 - **Mai scrivere sulla scheda** (carica, ripristina, esptool) senza un sì esplicito dell'utente in chat.
+- **Mai avviare GasSetup dalla shell di Claude** (`Start-Process` e simili): può chiudersi insieme alla sessione e
+  bloccare il gioco. Lo avvia l'utente (desktop o avvio automatico); se serve davvero, staccalo con
+  `Invoke-CimMethod Win32_Process Create`. Prima di leggere la scheda dalla COM, GasSetup va chiuso: tiene la porta.
 - La repo su GitHub è **pubblica**. Mai su Git: `firmware/backup/` (contiene il Wi-Fi salvato sulla scheda),
   `release/`, `app/**/bin/`, `hardware/stl/*/piatto_*.stl`, password, indirizzi IP, dati personali.
 - Commit e push solo quando l'utente lo chiede. Dopo le prove riuscite aggiorna [PROSSIMI-PASSI.md](PROSSIMI-PASSI.md) e la

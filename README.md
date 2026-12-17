@@ -58,7 +58,7 @@ all'altro GND, quello accanto a VIN. I due gruppi hanno ciascuno il suo WAGO da 
 | Cablaggio | fatto sulla leva (17 dicembre 2026), schema 3D con pin controllati contro il firmware |
 | Firmware 1.0.0 (solo gas) | sostituito dall'1.1.0; backup della scheda conservato in locale |
 | Firmware 1.1.0 (gas + freno) | caricato e provato sulla DevKit V1 (17 dicembre 2026): gas, freno e pulsanti rispondono |
-| GasSetup 1.1.0 | provato su Windows con vJoy: gas (asse X) e freno (asse Y) calibrati; manca la prova in Assetto Corsa |
+| GasSetup 1.1.0 | provato su Windows con vJoy: gas (asse X) e freno (asse Y) calibrati, provato in Assetto Corsa; parte con Windows (`--port COM3`) |
 
 Cosa fare adesso: [PROSSIMI-PASSI.md](PROSSIMI-PASSI.md).
 
