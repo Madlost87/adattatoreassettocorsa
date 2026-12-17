@@ -24,12 +24,16 @@ al GND **accanto al 3V3**; GND dei pulsanti all'altro GND, **accanto a VIN**. Og
 ## Stato al 17 dicembre 2026
 
 - **Cablaggio sulla leva: finito** dall'utente.
-- Sulla scheda c'è ancora il **firmware 1.0.0** (solo gas). Il **firmware 1.1.0** (gas + freno) è compilato in
-  [firmware/dist/devkit-v1/](firmware/dist/devkit-v1/) ma **mai provato sulla scheda**.
-- **GasSetup 1.1.0** (calibra anche il freno e usa l'asse Y) non è mai stato provato su Windows: va compilato dai sorgenti,
-  perché l'eseguibile (150 MB) non sta su GitHub.
-- Su questo PC Windows c'è già il vecchio GasSetup 1.0.0, che funzionava col gioco, con la sua `vJoyInterface.dll`,
-  e forse un collegamento di avvio automatico (`shell:startup`).
+- Sul PC Windows: Python 3.12, .NET 8 SDK (8.0.428) e i requisiti di `firmware/scripts/` installati; vJoy già presente,
+  dispositivo 1 con assi X, Y, Z e 8 pulsanti.
+- Sulla scheda c'è il **firmware 1.1.0** (gas + freno), caricato e verificato il 17 dicembre 2026. Il backup completo
+  della scheda col firmware 1.0.0 è in `firmware/backup/` (solo sul PC, mai su Git).
+- **GasSetup 1.1.0** compilato sul PC e funzionante con vJoy: gas e freno calibrati e salvati sull'ESP32.
+  Compilato con `-p:SelfContained=false` (exe da circa 270 KB, usa il .NET 8 installato) invece dei 150 MB autonomi.
+- Il potenziometro del freno va montato con la leva rilasciata a metà corsa (circa 2000 ADC): se a riposo legge vicino
+  a 0 o 4095 la leva lo porta fuori scala e la calibrazione dà «intervallo troppo piccolo».
+- Non ancora fatto: assegnare i comandi in Assetto Corsa e provare in pista; nessun avvio automatico in `shell:startup`.
+  Il vecchio GasSetup 1.0.0 resta nella cartella del vecchio lavoro.
 
 ## «Fammi partire tutto»: la procedura su Windows
 

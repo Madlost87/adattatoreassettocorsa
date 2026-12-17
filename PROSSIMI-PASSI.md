@@ -15,21 +15,24 @@ Punto della situazione al 17 dicembre 2026. Da riprendere in quest'ordine.
 Si fa dal PC Windows aprendo la repo con Claude Code e chiedendo «fammi partire tutto»: la procedura completa è in
 [CLAUDE.md](CLAUDE.md). In breve:
 
-- [ ] Python, .NET 8 SDK e vJoy 2.2.2.0 installati; `pip install -r firmware/scripts/requirements.txt`.
-- [ ] Vecchio GasSetup chiuso (tiene occupata la porta COM).
-- [ ] `python firmware/scripts/scheda_v1.py stato`: la scheda risponde.
-- [ ] `python firmware/scripts/scheda_v1.py carica`: firmware 1.1.0 caricato (fa da solo il backup della scheda).
-- [ ] `python firmware/scripts/scheda_v1.py test --secondi 30`: gas, freno e pulsanti rispondono, valori stabili.
+- [x] Python, .NET 8 SDK e vJoy 2.2.2.0 installati; `pip install -r firmware/scripts/requirements.txt`.
+- [x] Vecchio GasSetup chiuso (tiene occupata la porta COM).
+- [x] `python firmware/scripts/scheda_v1.py stato`: la scheda risponde (COM3).
+- [x] `python firmware/scripts/scheda_v1.py carica`: firmware 1.1.0 caricato (fa da solo il backup della scheda).
+- [x] `python firmware/scripts/scheda_v1.py test --secondi 30`: gas, freno e pulsanti rispondono, valori stabili.
   Se qualcosa va storto: `python firmware/scripts/scheda_v1.py ripristina`.
-- [ ] GasSetup 1.1.0 compilato (`dotnet publish app/GasSetup/GasSetup.csproj -c Release`), con `vJoyInterface.dll` accanto.
-- [ ] In «Configure vJoy», dispositivo 1: assi X e Y, 2 pulsanti.
-- [ ] Gas e freno calibrati e salvati sull'ESP32; comandi assegnati in Assetto Corsa; prova in pista.
-- [ ] Collegamento dell'avvio automatico aggiornato, se usato.
+- [x] GasSetup 1.1.0 compilato (`dotnet publish app/GasSetup/GasSetup.csproj -c Release -p:SelfContained=false`),
+  con `vJoyInterface.dll` accanto.
+- [x] In «Configure vJoy», dispositivo 1: assi X e Y, almeno 2 pulsanti (già così: X, Y, Z e 8 pulsanti).
+- [x] Gas e freno calibrati e salvati sull'ESP32 (17 dicembre 2026).
+- [ ] Comandi assegnati in Assetto Corsa; prova in pista.
+- [ ] Collegamento dell'avvio automatico, se si vuole (oggi non ce n'è nessuno).
 
 ## 3. Montaggio nella leva
 
-- [ ] Montare tenendo la corsa dei potenziometri lontana dai loro estremi.
-- [ ] Rifare la calibrazione.
+- [x] Potenziometro del freno rimontato con la leva rilasciata a metà corsa, lontano da 0 e 4095.
+- [x] Calibrazione rifatta dopo il montaggio.
+- [ ] Ricontrollare la calibrazione quando la leva v3 stampata sostituisce quella attuale.
 
 ## 4. Installazione semplice per tutti
 

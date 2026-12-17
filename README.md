@@ -56,9 +56,9 @@ all'altro GND, quello accanto a VIN. I due gruppi hanno ciascuno il suo WAGO da 
 | Meccanica v3 | modello finito, 0 problemi nel controllo automatico, STL e progetto OrcaSlicer pronti; prime stampe in corso |
 | Meccanica v2 | modello finito, 0 collisioni nel controllo automatico, STL pronti |
 | Cablaggio | fatto sulla leva (17 dicembre 2026), schema 3D con pin controllati contro il firmware |
-| Firmware 1.0.0 (solo gas) | funzionante sulla DevKit V1 |
-| Firmware 1.1.0 (gas + freno) | compilato (anche in `firmware/dist/devkit-v1/`), **non ancora provato sulla scheda** |
-| GasSetup 1.1.0 | compilato, **non ancora provato su Windows**: si compila sul PC seguendo [CLAUDE.md](CLAUDE.md) |
+| Firmware 1.0.0 (solo gas) | sostituito dall'1.1.0; backup della scheda conservato in locale |
+| Firmware 1.1.0 (gas + freno) | caricato e provato sulla DevKit V1 (17 dicembre 2026): gas, freno e pulsanti rispondono |
+| GasSetup 1.1.0 | provato su Windows con vJoy: gas (asse X) e freno (asse Y) calibrati; manca la prova in Assetto Corsa |
 
 Cosa fare adesso: [PROSSIMI-PASSI.md](PROSSIMI-PASSI.md).
 
