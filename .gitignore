@@ -29,3 +29,6 @@ firmware/backup/
 
 # Tutti i pezzi su un piatto: oltre il limite di 100 MB di GitHub (si rigenera con export_piatto_v2.py)
 hardware/stl/v2/piatto_v2.stl
+
+# Tutti i pezzi v3 su un piatto: troppo grande per GitHub (si rigenera con export_piatto_v3.py)
+hardware/stl/v3/piatto_v3.stl
