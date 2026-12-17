@@ -228,8 +228,8 @@ La colonna PLA è il pezzo finito: supporti e brim sono in più. Tutto il piatto
 
 - [piatto_v3_corretto.3mf](stl/v3/piatto_v3_corretto.3mf): progetto OrcaSlicer con gli 8 pezzi in PLA già disposti sul piatto e le
   impostazioni qui sotto. È la via più semplice.
-- [piatto_v3.stl](stl/v3/piatto_v3.stl): tutti i 9 pezzi su un piatto da 320 × 320, per altri slicer. "Dividi in oggetti" li
-  separa. Il pad va tolto da lì, perché è in TPU.
+- `stl/v3/piatto_v3.stl`: tutti i 9 pezzi su un piatto da 320 × 320, per altri slicer. "Dividi in oggetti" li separa. Il pad va
+  tolto da lì, perché è in TPU. Pesa 86 MB, quindi non è su GitHub: si crea con `export_piatto_v3.py` (sezione 10).
 
 Distanziali e pad sono identici a quelli della v2: se ci sono già, non vanno ristampati. I due giunti invece sono cambiati.
 
