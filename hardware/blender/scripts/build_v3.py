@@ -6,7 +6,8 @@ Parte dal file v2 (che NON viene modificato), tiene cio' che e' comprato e i pez
 e salva accanto asnuovagen_v3.blend. Opzioni dopo "--": salva | salva=/percorso.blend, h=0.7 (bozza veloce),
 pezzi=leva,innesto,manopola,base.
 
-  Base       un sasso levigato pieno, attraversato da un siluro che nasconde perno, giunto e potenziometro del freno
+  Base       un telaio a quattro mozzi (viti M6 da sotto il tavolino, 90 x 70) che regge un siluro: dentro perno, giunto e
+             potenziometro del freno
   Leva       una forcella a pinna (due gambe e un vuoto a goccia) che regge il siluro del gas; la pinna laterale porta i
              due ammortizzatori. Sostituisce Fre_Braccio + Acc_Supporto + Fre_AttaccoAmm: spariscono 3 viti M5
   Manopola   un'onda: la lamina dove sta la mano (stessa superficie della v2) sale sul lato destro e si chiude in due anelli,
@@ -37,7 +38,7 @@ _t0 = time.time()
 # ================================================================== quote meccaniche (identiche a build_v2.py)
 PY, PZ = 53.5, -106.1                     # perno del freno (asse X), 0..30 gradi in avanti
 AX, AZ = 0.0, 4.3                         # asse del gas (asse Y), 0..40 gradi
-PT = PZ - 30.0; PB = PT - 12.0            # appoggio delle teste delle viti da legno, fondo
+PT = PZ - 30.0; PB = PT - 12.0            # fondo della base (PT: quota della v2 sotto le teste delle viti da legno)
 FRENO_CORSA, ACC_CORSA = 30.0, 40.0
 FRE_BRG, SPALLA = 23.0, 9.75
 SEAT_A, SEAT_B = (28.0, 35.0), (63.0, 70.0)
@@ -55,10 +56,38 @@ GB = (GC[0], 28.0, GC[2] - AMM_RIPOSO)                                          
 AVANTI = 1.5                              # M8x100 piu' avanti che nella v2: per norma puo' essere 1.75 mm piu' lunga, non deve toccare l'alberino
 TESTA_Y, SEDE_AF = -9.2 - AVANTI, 13 + TOL         # testa della M8x100
 Y_VITE_C = GC[1] + SLOT + 4.8              # appoggio della testa della M3x16 sull'occhiello dell'innesto
-VITI_LEGNO = [(x, y) for x in (-62.0, 44.0) for y in (12.0, 100.0)]
+# Fissaggio sul tavolino di ferro del simulatore (18/12): 4 fori da 8 a 90 x 70, centrati sotto la leva e sul perno del freno.
+# Viti M6 da sotto, con rondella larga, nei dadi M6 incastrati nei mozzi della base: fra dado e tavolino restano 9 mm di PLA.
+FORI_TAVOLO = [(x, y) for x in (-45.0, 45.0) for y in (18.0, 88.0)]
+DADO_M6, SOTTO_DADO, R_MOZZO, H_MOZZO, H_TELAIO = 10.0 + 0.4, 9.0, 11.5, 16.0, 7.0
 PAD_T, PAD_HW = 2.5, 13.0
 B1 = (61.73, -61.17, 23.0)                # pulsante del mignolo: centro della faccia d'appoggio (asse X, mano verso -X)
 B2 = (29.74, -62.71, 62.0)                # pulsante sul dorso: centro della faccia d'appoggio (asse Z, mano sotto)
+# Pulsante del mignolo girato attorno a Z (visto dall'alto, antiorario) dopo la prova della mano del 18/12: il bordo della faccia
+# verso le dita resta dov'era, quello verso il polso si allontana dalla mano di circa 20 mm. Il pulsante sul dorso non si muove.
+B1_GIRO = 37.0
+B1_PERNO = (B1[0], B1[1] + 15.5)
+
+
+def gira_b1(x, y, verso=1):
+    """Coordinate (x, y) girate attorno a B1_PERNO di B1_GIRO (verso=-1: indietro, cioe' nel riferimento del pulsante dritto)."""
+    a = math.radians(B1_GIRO) * verso; c, s_ = math.cos(a), math.sin(a); dx, dy = x - B1_PERNO[0], y - B1_PERNO[1]
+    return B1_PERNO[0] + c * dx - s_ * dy, B1_PERNO[1] + s_ * dx + c * dy
+
+
+def gira_b1_3(p):
+    return (*gira_b1(p[0], p[1]), p[2])
+
+
+def gira_b1_bm(bm):
+    """Gira una bmesh (in metri) come il pulsante del mignolo."""
+    bmesh.ops.rotate(bm, verts=bm.verts[:], cent=(B1_PERNO[0] * MM, B1_PERNO[1] * MM, 0.0), matrix=Matrix.Rotation(math.radians(B1_GIRO), 3, 'Z'))
+    return bm
+
+
+def b1_piano_x(y):
+    """x del piano medio dell'anello del mignolo (girato) alla quota y."""
+    qx, qy = gira_b1(B1[0] + 1.2, B1[1]); return qx - math.tan(math.radians(B1_GIRO)) * (y - qy)
 
 C_LEVA, C_MAN, C_BASE, C_INN = (0.86, 0.89, 0.90, 1), (0.96, 0.30, 0.10, 1), (0.03, 0.20, 0.28, 1), (0.10, 0.12, 0.14, 1)
 
@@ -302,7 +331,6 @@ def _env(r0, r1, t):
     return [A1, A2] + arc(r1, ang(A2), ang(Q2)) + [Q2, Q1] + arc(r0, ang(Q1), ang(A1))
 
 
-SASSO = dict(c=(-9.0, 56.5), a=71.5, b=62.5, n=3.4)
 SIL_FRENO = [(-80.0, 14.0), (-67.0, 15.8), (-54.0, 16.9), (-38.0, 17.6), (-20.0, 17.8), (16.0, 18.0), (24.0, 18.8), (33.0, 18.3)]
 X_TESTA = 33.0                            # fine della spalla destra: oltre sporge la testa della M8x80
 
@@ -323,21 +351,34 @@ def spazzata(G, gioco=1.2):
 
 def fai_base():
     G = Griglia((-84.0, -10.0, PB - 1.6), (68.0, 128.0, PZ + 22.0), passo(0.45))
-    cx, cy = SASSO['c']
-    pianta = quadrello(cx - SASSO['a'], cx + SASSO['a'], cy - SASSO['b'], cy + SASSO['b'], SASSO['n'], 120)
-    e = smin(_poly2(G.x, G.y, pianta), np.sqrt((G.x - 31.0) ** 2 + (G.y - FA[1] + 2.0) ** 2) - 13.0, 14.0)
-    t = np.clip(-e / 46.0, 0, 1)
-    d = smax(e, G.z - (PB + 7.5 + 7.0 * t * t * (3 - 2 * t)), 8.0)                                # il sasso
-    d = smin(d, ellissoide(G, (-8.0, PY - 1.0, PB), (58.0, 31.0, 36.0)), 26.0)              # la schiena
+    # telaio: un anello di bracci tondi fra i quattro mozzi, il nucleo sotto il siluro e un braccio verso l'ammortizzatore
+    F = FORI_TAVOLO; (x0, y0), (x1, y1) = F[0], F[3]
+    nucleo = _poly2(G.x, G.y, quadrello(-66.0, 36.0, 37.0, 71.0, 3.4, 96))
+    def braccio(a, b, r_):
+        ex, ey = b[0] - a[0], b[1] - a[1]; L2 = ex * ex + ey * ey
+        t_ = np.clip(((G.x - a[0]) * ex + (G.y - a[1]) * ey) / L2, 0, 1)
+        return np.sqrt((G.x - a[0] - t_ * ex) ** 2 + (G.y - a[1] - t_ * ey) ** 2) - r_
+    e = nucleo
+    for a, b in (((x0, y0), (x1, y0)), ((x0, y1), (x1, y1)), ((x0, y0), (x0, y1)), ((x1, y0), (x1, y1)), ((x1, y1), (31.0, FA[1] - 2.0))):
+        e = smin(e, braccio(a, b, 7.0), 4.0)
+    e = smin(e, np.sqrt((G.x - 31.0) ** 2 + (G.y - FA[1] + 2.0) ** 2) - 11.0, 8.0)
+    d = smax(e, G.z - (PB + H_TELAIO), 5.0)                                                    # il telaio
+    for v in F:                                                                                # i mozzi delle viti
+        d = smin(d, cilindro(G, 'Z', v, R_MOZZO, PB - 5.0, PB + H_MOZZO, 4.0), 7.0)
+    d = smin(d, ellissoide(G, (-8.0, PY - 1.0, PB), (50.0, 22.0, 33.0)), 14.0)              # la schiena
+    # culla del pad, a vulcano: 5 mm di parete attorno al pad, poi si allarga a zampa d'elefante fino al telaio
+    culla = prisma(G, _env(14.5, 30.5, PAD_T), 'X', -PAD_HW - 5.0, PAD_HW + 5.0) - 5.0
+    zt, yc = PZ - 10.0, 47.0
+    s_ = np.clip((zt - G.z) / (zt - PB), 0.0, 1.0) ** 2                                        # 0 in cima, 1 sul piano: svasa in basso
+    ax, ay = 18.0 + 10.0 * s_, 22.0 + 10.0 * s_
+    vulcano = smax((np.sqrt((G.x / ax) ** 2 + ((G.y - yc) / ay) ** 2) - 1.0) * np.minimum(ax, ay), G.z - zt, 4.0)
+    d = smin(d, smin(culla, vulcano, 8.0), 10.0); del culla, vulcano, s_, ax, ay
     sil = fuso(G, 'X', (PY, PZ), SIL_FRENO, -79.5, X_TESTA, 2.5, 4.0)                                 # il siluro del perno
     sil = smax(sil, (POT_F_MOUNT - G.x - curva(VISIERA, PY - G.y)) / 1.12, 2.5)                    # cappuccio: davanti escono i terminali
     d = smin(d, sil, 18.0); del sil
     d = smin(d, capsula(G, (-64.0, PY, PB + 2.0), (-60.0, PY, PZ - 8.0), 12.0, 7.0), 16.0)         # il suo piede a sinistra
     # attacco dell'ammortizzatore: una pinna piccola che sale dal sasso
     d = smin(d, prisma(G, _hull(_circ(FA[1:], 9.2, 48) + [(PY + 26.0, PB), (FA[1] + 10.0, PB)]), 'X', 22.6, 39.0, 4.0), 11.0)
-    # quattro cupole appena accennate: sotto le teste delle viti da legno restano i 12 mm della v2
-    for v in VITI_LEGNO:
-        d = smin(d, smax(cilindro(G, 'Z', v, 11.5, PB - 5.0, PT + 0.5, 4.0), e + 1.0, 6.0), 9.0)
     # scie: ammortizzatore lungo la corsa, leva, giunto
     for k in range(5):
         f = frena(FE0[1], FE0[2], FRENO_CORSA * k / 4)
@@ -350,11 +391,10 @@ def fai_base():
     d = sottrai(d, prisma(G, goccia((-55.0, PZ - 0.8), 3.4, (-44.0, PZ - 2.6), 1.2), 'Y', 0.0, 130.0), 1.6)
     d = sottrai(d, cilindro(G, 'X', (PY, PZ), GUSCIO, -100.0, POT_F_MOUNT), 0.8)
     d = sottrai(d, prisma(G, quadrello(PY + 3.0, PY + 45.0, PZ - 10.5, PZ + 10.5, 9.0), 'X', -100.0, POT_F_MOUNT - 0.4, 1.0), 2.0)   # basetta con i terminali
-    d = sottrai(d, cilindro(G, 'Z', VITI_LEGNO[3], 5.0, PT + 1.0, 0.0, 1.0), 3.0)                  # il cacciavite passa accanto alla pinna
     d = sottrai(d, cilindro(G, 'X', (PY, PZ), 15.8, X_TESTA, 70.0), 3.0)                           # attorno alla testa passa la chiave da 13
     d = smax(liscia(d), PB - G.z, 1.4)
-    o = chiudi('Base', G, d, 'Base', C_BASE); del d, e, t
-    fa, V = FA[1:], VITI_LEGNO
+    o = chiudi('Base', G, d, 'Base', C_BASE); del d, e
+    fa, V = FA[1:], FORI_TAVOLO
     apply_bool(o, [cyl('X', (PY, PZ), 15.5, -FRE_BRG + 0.01, FRE_BRG - 0.01, 96), prism(_env(14.5, 30.5, PAD_T), 'X', -PAD_HW - 0.15, PAD_HW + 0.15),
                    cyl('X', (PY, PZ), SEAT / 2, FRE_BRG - 0.5, FRE_BRG + 7.0, 96), cyl('X', (PY, PZ), SEAT / 2, -FRE_BRG - 7.0, -FRE_BRG + 0.5, 96),
                    cyl('X', (PY, PZ), SPALLA, -FRE_BRG - 12, FRE_BRG + 30, 64), cyl('X', (PY, PZ), R_CHIAVE, PAR_F[1], -33.0, 96),
@@ -365,8 +405,9 @@ def fai_base():
                    prism(soften(fan(fa, 5.9, 24, 80, 175), 2.0), 'X', FA[0] - 4.2, FA[0] + 4.2),
                    *[prism(p_, 'X', FA[0] - SLOT, FA[0] + SLOT) for p_ in altalena(fa, FE0[1:], R_OT, 14.0) + [svaso(fa, R_OT, 44.0)]],
                    cyl('X', fa, (3 + TOL) / 2, 18.0, 48.0, 16), cyl('X', fa, 3.4, 5.0, 22.8, 24), cyl('X', fa, 5.9 / math.sqrt(3), 34.0, 60.0, 6)]
-               + [cyl('Z', v, (4 + TOL) / 2, PB - 3, PT + 1, 32) for v in V] + [cone('Z', v, (4 + TOL) / 2, 4.6, PT - 2.5, PT + 0.01, 32) for v in V]
-               + [cyl('Z', v, 4.8, PT, PT + 30.0, 32) for v in V], 'DIFFERENCE', 'MANIFOLD')
+               + [cyl('Z', v, (6 + TOL) / 2, PB - 3, PB + 40, 32) for v in V]                                      # viti M6 da sotto
+               + [cone('Z', v, (6 + TOL) / 2 + 0.8, (6 + TOL) / 2, PB - 0.01, PB + 0.8, 32) for v in V]           # invito: niente orlo del primo strato
+               + [cyl('Z', v, DADO_M6 / math.sqrt(3), PB + SOTTO_DADO, PB + 60, 6) for v in V], 'DIFFERENCE', 'MANIFOLD')  # dadi M6, dall'alto
     o['stampa'] = [0.0, 0.0, -1.0]
     return o
 
@@ -532,7 +573,7 @@ R_POLL = 5.6                              # corno del pollice
 
 
 def fai_manopola():
-    G = Griglia((-72.0, -90.0, -25.0), (72.0, 10.0, 72.0), passo(0.4))
+    G = Griglia((-72.0, -90.0, -25.0), (92.0, 10.0, 72.0), passo(0.4))         # a destra fino a 92: ci sta l'anello del mignolo girato
     yl, XLI, HLI = CR_Y[0] - CR_GD, sum(LING_X) / 2, (LING_X[1] - LING_X[0]) / 2
     # ---- campi 2D: profilo della mano (y, z), contorno sulla lamina distesa (x, s), onda (y, z), pollice (u, v)
     pyz = [(p.x + MAN_DY, p.y) for p in _prof]
@@ -555,8 +596,8 @@ def fai_manopola():
         g_ = (q - p) / np.linalg.norm(q - p); m = (p + q) / 2 - np.array([-g_[1], g_[0]]) * T_BORDO3 / 2
         return tuple(M_PAL @ (Vector((np.interp(s, s1, xr) - (T_BORDO3 / 2 - 2.5), m[0], m[1])) * MM) / MM)
     COSTOLA = [orlo(44.0), orlo(38.0), (xo(-13.5), -13.5, 12.8), (xo(-19.5), -19.5, 15.6), (xo(-27.5), -27.5, 20.0), (xo(-36.5), -36.5, 26.2),
-               (B1[0] + 1.0, -46.5, 34.4), (B1[0] + 1.2, -55.0, 40.5)]
-    TIRANTE = [orlo(4.0), (B1[0] - 0.6, -45.0, 1.4), (B1[0] + 1.2, -53.5, 5.8)]
+               gira_b1_3((B1[0] + 1.0, -46.5, 34.4)), gira_b1_3((B1[0] + 1.2, -55.0, 40.5))]
+    TIRANTE = [orlo(4.0), gira_b1_3((B1[0] - 0.6, -45.0, 1.4)), gira_b1_3((B1[0] + 1.2, -53.5, 5.8))]
     vela = [q[1:] for q in COSTOLA[:-1]] + [(-50.0, 30.0), (-50.0, 10.0)] + [q[1:] for q in TIRANTE[::-1]] + [orlo(s)[1:] for s in (8.0, 14.0, 20.0, 26.0, 32.0)]
     RW = Raster((-70.0, -30.0), (10.0, 60.0), 0.2); EW = RW.poligono(vela)
     # corno del pollice: foro ovale della v2 con l'apertura a C
@@ -595,12 +636,13 @@ def fai_manopola():
         m = smin(m, np.sqrt((eh - R_POLL) ** 2 + (W + R_POLL) ** 2) - rr, 11.0)
         m = smax(m, -eh, 2.5)
         # onda e anelli
-        ve = np.sqrt(np.maximum(RW.leggi(EW, g.y, g.z) + 1.0, 0) ** 2 + (g.x - np.minimum(xo(g.y), B1[0] + 1.2)) ** 2) - 2.8
+        ve = np.sqrt(np.maximum(RW.leggi(EW, g.y, g.z) + 1.0, 0) ** 2 + (g.x - np.minimum(xo(g.y), b1_piano_x(g.y))) ** 2) - 2.8
         co = np.minimum(tubo(g, COSTOLA, [(0, 3.4), (.2, 4.2), (.6, 5.1), (1, 5.4)]), tubo(g, TIRANTE, [(0, 3.6), (.5, 4.4), (1, 5.0)]))
         m = smin(m, smin(ve, co, 5.0), 7.0)
-        an1 = np.sqrt((np.sqrt((g.y - B1[1]) ** 2 + (g.z - B1[2]) ** 2) - R_AN) ** 2 + (g.x - B1[0] - 1.2) ** 2) - R_TUBO
+        lx, ly = gira_b1(g.x, g.y, -1)                                                    # riferimento del pulsante dritto
+        an1 = np.sqrt((np.sqrt((ly - B1[1]) ** 2 + (g.z - B1[2]) ** 2) - R_AN) ** 2 + (lx - B1[0] - 1.2) ** 2) - R_TUBO; del lx, ly
         an2 = np.sqrt((np.sqrt((g.x - B2[0]) ** 2 + (g.y - B2[1]) ** 2) - R_AN) ** 2 + (g.z - B2[2] - 1.2) ** 2) - R_TUBO
-        ponte = tubo(g, [(B1[0] + 1.2, -60.5, 38.0), (B1[0] + 1.6, -61.2, 47.0), (59.5, -62.0, 57.0), (53.0, -62.5, 62.3), (45.0, -62.7, 63.2)],
+        ponte = tubo(g, [gira_b1_3((B1[0] + 1.2, -60.5, 38.0)), gira_b1_3((B1[0] + 1.6, -61.2, 47.0)), (59.5, -62.0, 57.0), (53.0, -62.5, 62.3), (45.0, -62.7, 63.2)],
                      [(0, 6.0), (.35, 6.6), (.65, 6.4), (1, 5.0)])
         m = smin(m, smin(smin(an1, ponte, 13.0), an2, 13.0), 10.0)
         # sede della coda di rondine, bordi della bocca raccordati
@@ -619,15 +661,16 @@ def fai_manopola():
     zt = SCATTO_Z - 0.25
     apply_bool(o, [prism([(yl - 0.6, zt), (yl, zt), (yl + SCATTO_H, zt - SCATTO_P * SCATTO_H), (yl + SCATTO_H, zt - 1.2), (yl, zt - 3.2), (yl - 0.6, zt - 3.2)],
                          'X', LING_X[0] + 0.3, LING_X[1] - 0.3)], 'UNION', 'MANIFOLD')          # dente dello scatto
-    apply_bool(o, [cyl('X', B1[1:], BTN_HOLE / 2, B1[0] - 20, B1[0] + 20, 96), cyl('Z', B2[:2], BTN_HOLE / 2, B2[2] - 12, B2[2] + 12, 96),
-                   cyl('X', B1[1:], SP_INC, B1[0] - 20, B1[0], 96), cyl('X', B1[1:], SP_INC, B1[0] + 3.0, B1[0] + 20, 96),      # pannello da 3 mm
+    apply_bool(o, [gira_b1_bm(cyl('X', B1[1:], BTN_HOLE / 2, B1[0] - 20, B1[0] + 20, 96)), cyl('Z', B2[:2], BTN_HOLE / 2, B2[2] - 12, B2[2] + 12, 96),
+                   gira_b1_bm(cyl('X', B1[1:], SP_INC, B1[0] - 20, B1[0], 96)), gira_b1_bm(cyl('X', B1[1:], SP_INC, B1[0] + 3.0, B1[0] + 20, 96)),  # pannello da 3 mm
                    cyl('Z', B2[:2], SP_INC, B2[2] - 12, B2[2], 96), cyl('Z', B2[:2], SP_INC, B2[2] + 3.0, B2[2] + 12, 96),
                    cyl('Y', BLOCCO, (3 + TOL) / 2, -40.0, CR_Y[0] + 3.0, 24),                                              # grano di blocco
                    cyl('Y', BLOCCO, 5.9 / math.sqrt(3), yl - DADO_G, yl + 1.0, 6),                                         # suo dado, dalla sede
                    cone('Y', BLOCCO, 3.2, 1.8, CR_Y[0] - PARETE - 0.6, CR_Y[0] - PARETE + 0.8, 24)], 'DIFFERENCE', 'MANIFOLD')
-    # poggia su tre punti, tutti dal primo strato: bordo basso della presa, ponte fra gli anelli, anello del pollice.
-    # Cambiare con cautela: con [0.66, 0.54, 0.52] il primo restava a 0,3 mm dal piatto e partiva nel vuoto.
-    o['stampa'] = [0.6582, 0.5453, 0.5191]
+    # poggia su tre punti, tutti entro 0,4 mm dal piatto: bordo basso della presa e due punti dell'anello del mignolo; il
+    # baricentro cade dentro i tre appoggi. Dal 18/12 (pulsante girato di 37 gradi): il vecchio [0.6582, 0.5453, 0.5191]
+    # toccava solo l'anello. Cambiare con cautela: con [0.66, 0.54, 0.52] un appoggio restava a 0,3 mm e partiva nel vuoto.
+    o['stampa'] = [0.9108, 0.4118, -0.0303]
     return o
 
 
@@ -664,6 +707,12 @@ if 'base' in fatti:
     put('Base_ViteAmm', merge(cyl('X', FA[1:], 1.5, 22.8, 38.8, 12), cyl('X', FA[1:], 2.75, 19.8, 22.8, 16), hexnut('X', FA[1:], 5.5, 1.5, 34.0, 36.4)), 'Base', C_ACQ, True)  # M3x16
 for n in ('Fre_Distanziale', 'Acc_Distanziale'):
     D.objects[n].color = C_INN
+if 'manopola' in fatti:                                                         # il pulsante del mignolo segue il suo anello
+    _b = D.objects['Acc_Bottone1']
+    _w2l = _b.matrix_world.inverted()
+    _b.data.transform(_w2l @ Matrix.Translation((B1_PERNO[0] * MM, B1_PERNO[1] * MM, 0)) @ Matrix.Rotation(math.radians(B1_GIRO), 4, 'Z')
+                      @ Matrix.Translation((-B1_PERNO[0] * MM, -B1_PERNO[1] * MM, 0)) @ _b.matrix_world)
+    _b['giro_z'], _b['perno'] = B1_GIRO, list(B1_PERNO)
 for n, par in (('Manopola', acc), ('Innesto', acc), ('Acc_GranoManopola', acc), ('Acc_ViteAmmC', acc), ('Leva', fre), ('Fre_Giunto', fre), ('Acc_Giunto', acc)):
     if D.objects.get(n) and D.objects[n].parent is None:
         parent_keep(D.objects[n], par)

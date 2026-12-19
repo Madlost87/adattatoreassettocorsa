@@ -93,7 +93,8 @@ diversi = [n for n, (p, t) in sorted(v2.items()) if n in mie and not (mie[n].sha
 print(f'   stessa forma e stessa posizione: {sum(n in mie for n in v2) - len(diversi)} pezzi e assi;  cambiati: {", ".join(diversi) or "nessuno"}')
 print('   non servono piu\':', ', '.join(sorted(n for n in v2 if n not in mie)))
 print('   nuovi:', ', '.join(sorted(n for n in mie if n not in v2)))
-VOLUTI_ = {'Acc_ViteAmmC', 'Base_ViteAmm', 'Fre_Giunto', 'Acc_Giunto', 'Acc_Vite', 'Fre_Potenziometro', 'Acc_Potenziometro', 'Fre_DadoPot', 'Acc_DadoPot'}
+# Acc_Bottone1: girato di 37 gradi attorno a Z il 18/12, su richiesta (troppo vicino al palmo)
+VOLUTI_ = {'Acc_Bottone1', 'Acc_ViteAmmC', 'Base_ViteAmm', 'Fre_Giunto', 'Acc_Giunto', 'Acc_Vite', 'Fre_Potenziometro', 'Acc_Potenziometro', 'Fre_DadoPot', 'Acc_DadoPot'}
 if set(diversi) - VOLUTI_:
     ko(f'pezzi della v2 spostati o cambiati: {diversi}')
 if abs(FC - 30) > 1e-4 or abs(AC - 40) > 1e-4:
@@ -305,9 +306,28 @@ for nome, n3, n2, p, asse in (('fessura occhiello freno sulla leva', 'Leva', 'Fr
     i = 'XYZ'.index(asse); lat = [k for k in range(3) if k != i]
     q = np.array(p, float); q[lat[0]] += 2.6; q[lat[1]] += 0.6                                    # fuori dal foro della vite, dentro l'occhiello
     riga(nome, larghezza(B3[n3], q, asse), larghezza(bvh2(n2), q, asse), 5, 0.35, 0.5)
-for x, y in ((-62.0, 12.0), (44.0, 100.0)):
-    riga(f'vite da legno ({x:.0f}, {y:.0f})', F('Base', 'Z', (x, y), -142.0), F2('Base_Telaio', 'Z', (x, y), -142.0), 4, 0.7, 0.8)
-riga('pulsante del mignolo (Sanwa 30)', F('Manopola', 'X', (-61.17, 23.0), 63.2), F2('Acc_Manopola', 'X', (-61.17, 23.0), 63.2), 30, 0.15, 0.3)
+FORI_TAVOLO, PB_ = [(x, y) for x in (-45.0, 45.0) for y in (18.0, 88.0)], -148.1      # tavolino del simulatore: 90 x 70, M6 da sotto
+for x, y in FORI_TAVOLO:
+    riga(f'vite M6 dal tavolino ({x:.0f}, {y:.0f})', F('Base', 'Z', (x, y), PB_ + 4.0), 0, 6, 0.7, 0.8)
+    riga(f'dado M6 nel mozzo ({x:.0f}, {y:.0f}), esagono 10', F('Base', 'Z', (x, y), PB_ + 12.0), 0, 10, 0.35, 0.5, 'incastrato: non gira')
+_B1 = D.objects['Acc_Bottone1']; B1_GIRO = math.radians(_B1.get('giro_z', 0.0)); B1_PERNO = tuple(_B1.get('perno', (61.73, -45.67)))
+B1_ASSE = Vector((math.cos(B1_GIRO), math.sin(B1_GIRO), 0.0))                     # asse del pulsante del mignolo, verso fuori
+
+
+def foro_obliquo(t, c, asse):
+    """Come foro(), ma lungo un asse qualunque passante per c."""
+    u = asse.cross(Vector((0, 0, 1))).normalized(); v = asse.cross(u).normalized(); best = 1e9
+    for k in range(120):
+        a = math.pi * k / 60 + .01; h = t.ray_cast(Vector(c), u * math.cos(a) + v * math.sin(a), 40.0)
+        if h[0] is not None:
+            best = min(best, h[3])
+    return 2 * best if best < 1e8 else 0.0
+
+
+_dx, _dy = 63.2 - B1_PERNO[0], -61.17 - B1_PERNO[1]
+_c1 = (B1_PERNO[0] + math.cos(B1_GIRO) * _dx - math.sin(B1_GIRO) * _dy, B1_PERNO[1] + math.sin(B1_GIRO) * _dx + math.cos(B1_GIRO) * _dy, 23.0)
+riga(f'pulsante del mignolo (Sanwa 30), girato di {math.degrees(B1_GIRO):.0f} gradi', foro_obliquo(B3['Manopola'], _c1, B1_ASSE),
+     F2('Acc_Manopola', 'X', (-61.17, 23.0), 63.2), 30, 0.15, 0.3)
 riga('pulsante sul dorso (Sanwa 30)', F('Manopola', 'Z', (29.74, -62.71), 63.5), F2('Acc_SquadraBottone', 'Z', (29.74, -62.71), 63.5), 30, 0.15, 0.3)
 riga('grano M3x5 nella manopola', F('Manopola', 'Y', (6.6, -10.5), -26.0), 0, 3, 0.6, 0.8)
 riga('dado M3 nella manopola (esagono 5.5)', F('Manopola', 'Y', (6.6, -10.5), -22.5), 0, 5.5, 0.35, 0.5, 'incastrato: non gira')
@@ -357,13 +377,15 @@ for n, g, lo, hi, nota in assiali:
     if not lo - 0.03 <= g <= hi:
         ko(f'{n}: {g:.2f}')
 
-print('   viti da legno: plastica sotto la testa (v2: 9.5) e appoggio completo attorno alla testa')
-for x, y in [(x, y) for x in (-62.0, 44.0) for y in (12.0, 100.0)]:
-    a = [B3['Base'].ray_cast(Vector((x + 4.75 * math.cos(k * math.pi / 12), y + 4.75 * math.sin(k * math.pi / 12), -136.05)), Vector((0, 0, -1)))[3] for k in range(24)]
-    sotto = min(foro(B3['Base'], 'Z', (x, y), z) for z in (-147.0, -143.0, -139.5)); basso = max(a)
-    print(f'      ({x:.0f}, {y:.0f}): bordo della svasatura fino a {basso:.2f} mm sotto la quota della v2, foro {sotto:.2f}')
-    if basso > 0.8:
-        ko(f'vite da legno ({x:.0f}, {y:.0f}): appoggio {basso:.1f} mm troppo basso')
+print('   viti M6 dal tavolino: plastica stretta fra dado e tavolino, sede del dado aperta in alto')
+for x, y in FORI_TAVOLO:
+    giu = [B3['Base'].ray_cast(Vector((x + 4.2 * math.cos(k * math.pi / 3 + .3), y + 4.2 * math.sin(k * math.pi / 3 + .3), PB_ + 8.95)), Vector((0, 0, -1)), 30) for k in range(6)]
+    sotto = [r[3] + 0.05 if r[0] is not None and r[1][2] < 0 else 0 for r in giu]      # dal fondo della sede alla faccia sul tavolino
+    sopra = [B3['Base'].ray_cast(Vector((x + 3.0 * math.cos(k * math.pi / 3), y + 3.0 * math.sin(k * math.pi / 3), PB_ + 10.0)), Vector((0, 0, 1)), 80)[0] for k in range(6)]
+    pieno = min(v or 0 for v in sotto)
+    print(f'      ({x:.0f}, {y:.0f}): sotto il dado {pieno:.2f} mm di PLA, sede {"aperta" if not any(sopra) else "CHIUSA"} verso l\'alto')
+    if pieno < 8.5 or any(sopra):
+        ko(f'mozzo M6 ({x:.0f}, {y:.0f})')
 
 # ================================================================== 8. montaggio
 print('8. MONTAGGIO')
@@ -466,7 +488,7 @@ percorso('potenziometro del freno, da sinistra', ['Fre_Potenziometro'], ['Base',
 percorso("ammortizzatore del freno: prima l'occhiello sulla leva (ammortizzatore alzato)", AF, ['Leva', 'Base', 'Fre_Perno'], [[('X', tuple(FB[1:]), 14.0), via(-37.5 + 14 * 0, k, 'YZ')] for k in K_])
 percorso("ammortizzatore del freno: poi quello sulla base, spinto dentro dall'alto", AF, ['Leva', 'Base', 'Fre_Perno'], [('X', tuple(FB[1:]), g) for g in G_])
 print('   -- la manopola')
-percorso('pulsante del mignolo, dal lato mano', ['Acc_Bottone1'], ['Manopola'], [(-x, 0, 0) for x in (.3, 2, 5, 10, 20, 30, 40, 50)])
+percorso('pulsante del mignolo, dal lato mano', ['Acc_Bottone1'], ['Manopola'], [tuple(-x * B1_ASSE) for x in (.3, 2, 5, 10, 20, 30, 40, 50)])
 percorso('pulsante sul dorso, dal lato mano', ['Acc_Bottone2'], ['Manopola'], su(-.3, -2, -5, -10, -20, -30, -40))
 MOB = ['Manopola', 'Acc_Bottone1', 'Acc_Bottone2']
 percorso('manopola completa sull\'innesto, dall\'alto', MOB, [n for n in TUTTI if n not in MOB + ['Acc_GranoManopola']], su(.35, .7, 1.2, 2, 4, 6, 8, 11, 14, 17, 20, 24, 28, 32, 36, 40, 50),
@@ -568,10 +590,8 @@ dritto = lambda p, d, r, L0, L: [('c', Vector(p) + Vector(d) * L0, Vector(p) + V
 for nome, n, p, d in (('M3x16 ammortizzatore freno sulla leva', 'Fre_ViteAmm', (FB[0] + 8.7, FB[1], FB[2]), (1, 0, 0)), ('M3x20 ammortizzatore gas sulla leva', 'Acc_ViteAmmB', (GBb[0], GBb[1] - 8.7, GBb[2]), (0, -1, 0)),
                       ('M3x16 ammortizzatore gas sull\'innesto', 'Acc_ViteAmmC', (GCc[0], 38.5, GCc[2]), (0, 1, 0)), ('M3x16 ammortizzatore freno sulla base', 'Base_ViteAmm', (19.8, FCc[1], FCc[2]), (-1, 0, 0))):
     attrezzo(nome + ': cacciavite a brugola', [('dritto', dritto(p, d, 2.6, 0.3, 120))], [m for m in tutto if m != n])
-for x, y in [(x, y) for x in (-62.0, 44.0) for y in (12.0, 100.0)]:
-    attrezzo(f'vite da legno ({x:.0f}, {y:.0f}): cacciavite', [('a leva montata', dritto((x, y, -136.1), (0, 0, 1), 3.5, 0.3, 80) + dritto((x, y, -136.1), (0, 0, 1), 14.0, 80, 170)),
-                                                                ('prima di montare la leva', dritto((x, y, -136.1), (0, 0, 1), 3.5, 0.3, 80) + dritto((x, y, -136.1), (0, 0, 1), 14.0, 80, 170)) if False else
-                                                                ('gomma corta', dritto((x, y, -136.1), (0, 0, 1), 3.5, 0.3, 60))], tutto)
+for x, y in FORI_TAVOLO:
+    attrezzo(f'dado M6 ({x:.0f}, {y:.0f}): si infila dall\'alto, a leva montata', [('dritto', dritto((x, y, PB_ + 9.0), (0, 0, 1), 4.9, 0.3, 120))], tutto)
 attrezzo('grano della manopola: brugola da 1.5 dal palmo', [('dritta', dritto((6.6, -25.5, -10.5), (0, -1, 0), 0.9, 0.2, 60))], [n for n in TUTTI if n != 'Acc_GranoManopola'])
 attrezzo('dado M3 nella pinna della base: si infila da destra', [('dritto', [('c', (36.6, FCc[1], FCc[2]), (62, FCc[1], FCc[2]), 2.95)])], [m for m in tutto if m != 'Base_ViteAmm'])
 

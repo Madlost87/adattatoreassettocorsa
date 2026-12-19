@@ -41,7 +41,8 @@ Diametri e larghezze in mm.
 | Fessura dell'occhiello | 5,4 | 5 | 0,4 |
 | Vite M3 dell'ammortizzatore | 3,75 | 3 | 0,75 |
 | Dado M3 | 5,9 | 5,5 | 0,4, incastrato |
-| 4 viti da legno | 4,75 | 4 | 0,75 |
+| 4 viti M6 nella base | 6,75 | 6 | 0,75 |
+| 4 dadi M6 nei mozzi della base | 10,4 | 10 | 0,4, incastrati |
 
 ### Leva
 
@@ -121,7 +122,7 @@ Sull'intera corsa di freno e gas, in 35 posizioni, non si tocca nulla. I passagg
 | M3×16, ammortizzatore del gas sull'innesto | brugola, dal lato opposto alla mano | nella plastica |
 | M3×20, ammortizzatore del gas sulla leva | brugola, dal lato mano | nella plastica |
 | 2 potenziometri | il dentino ferma il corpo | dadino con chiave da 10, dalla finestra |
-| 4 viti da legno | cacciavite, dall'alto, anche a leva montata | nel banco |
+| 4 viti M6 | chiave da 10, da sotto il tavolino, con rondella larga | dadi M6 incastrati nei mozzi della base, messi dall'alto |
 | Grano della manopola | brugola da 1,5, dal lato mano | dado incastrato nella manopola |
 
 ## 5. Montaggio
@@ -130,7 +131,7 @@ Sull'intera corsa di freno e gas, in 35 posizioni, non si tocca nulla. I passagg
 
 **Base**
 
-1. Pad in TPU nella sua tasca.
+1. Pad in TPU nella sua tasca. I quattro dadi M6 nei mozzi, dall'alto: meglio ora, a leva montata ci si arriva peggio.
 2. I due 608: scendono nella fessura e si spingono in fuori, uno per lato.
 3. Giunto del freno, con il dado M8 già dentro, dalla finestra di sinistra.
 
@@ -150,7 +151,7 @@ Sull'intera corsa di freno e gas, in 35 posizioni, non si tocca nulla. I passagg
 9. M8×80 con il suo distanziale, da destra.
 10. Potenziometro del freno come quello del gas, con i terminali dal lato opposto alla mano.
 11. Ammortizzatore del freno: prima l'occhiello sulla leva, poi quello sulla base, che entra dall'alto.
-12. Quattro viti da legno, negli stessi fori della v2 (106 × 88 mm).
+12. Quattro viti M6 da sotto il tavolino, con rondella larga, nei dadi dei mozzi (fori a 90 × 70 mm).
 13. Pulsanti negli anelli, a scatto, dal lato mano.
 14. Nella manopola il dado M3 entra dal lato della coda di rondine, il grano dal lato mano: va avvitato lasciandolo tutto
     indietro. La manopola scende sull'innesto fino al clic, poi si stringe il grano piano: basta che sparisca il gioco.
@@ -167,9 +168,9 @@ Sull'intera corsa di freno e gas, in 35 posizioni, non si tocca nulla. I passagg
 | Corsa e posizione degli ammortizzatori | uguali |
 | Superficie dove appoggia la mano | scarto medio 0,16 mm |
 | Apertura dell'anello del pollice | uguale entro 0,1 mm dove il pollice spinge |
-| Posizione dei due pulsanti | uguale |
+| Posizione dei due pulsanti | sul dorso uguale; quello del mignolo **girato di 37°** attorno all'asse verticale (18/12, dopo la prova della mano): il bordo verso le dita resta dov'era, quello verso il polso si allontana dalla mano di circa 20 mm |
 | Spazio per le dita davanti alla presa | a destra dell'attacco uguale entro 1 mm, a sinistra sempre più di 20 mm. Al centro, per circa 20 mm, c'è la coda di rondine, dove nella v2 c'erano mozzo e viti |
-| Fori sul banco e altezza sotto la testa delle viti | uguali |
+| Fissaggio | **cambiato** (18/12): non più 4 viti da legno a 106 × 88 mm sul banco, ma 4 viti M6 da sotto il tavolino di ferro, fori a 90 × 70 mm |
 | Regolazione in altezza del pulsante sul dorso (±6 mm) | **non c'è più**: l'anello è fuso con la manopola, a metà della vecchia regolazione. Un'altra altezza va decisa prima di stampare |
 
 ### Corretto rispetto alla v2
@@ -189,7 +190,7 @@ Sull'intera corsa di freno e gas, in 35 posizioni, non si tocca nulla. I passagg
 | 3 × M3×16 e 1 × M3×20, testa cilindrica | 2 × M3×25 |
 | 2 × dado M3 (base, manopola) | 2 × M3×16 svasate con rondelle e dadi |
 | 5 × grano M3×5 (2 per giunto, 1 nella manopola) | 1 × vite da legno 4×16 |
-| 4 × vite da legno Ø4 svasata | |
+| 4 × vite M6 lunga quanto il tavolino + 16 mm circa, con rondella larga e dado M6 | 4 × vite da legno Ø4 svasata |
 
 ## 8. Solidità
 
@@ -218,7 +219,7 @@ slicer.
 |---|---|---|---|---|---|---|
 | [Base](stl/v3/stampante_grande/Base.stl) | in piano | 61 mm | 2 g | no | 234 g | 3 h |
 | [Leva](stl/v3/stampante_grande/Leva.stl) | sul fianco sinistro, retta dai supporti | 59 mm | 14 g | sì | 161 g | 2 h 25 |
-| [Manopola](stl/v3/stampante_grande/Manopola.stl) | su tre punti: bordo basso della presa, ponte fra gli anelli, anello del pollice | 124 mm | 1 g | sì, **15 mm** | 103 g | 1 h 30 |
+| [Manopola](stl/v3/stampante_grande/Manopola.stl) | su tre punti: bordo basso della presa e due punti dell'anello del mignolo | 127 mm | da rifare | sì, **15 mm** | da rifare | da rifare |
 | [Innesto](stl/v3/stampante_piccola/Innesto.stl) | in piedi sulla coda di rondine | 56 mm | 2 g | sì | 29 g | 30 min |
 | [Acc_Giunto](stl/v3/stampante_piccola/Acc_Giunto.stl), [Fre_Giunto](stl/v3/stampante_piccola/Fre_Giunto.stl) | in piedi sul lato del cuscinetto | 29 mm | 1 g l'uno | sì | 6 g l'uno | 10 min l'uno |
 | [Acc_Distanziale](stl/v3/stampante_piccola/Acc_Distanziale.stl), [Fre_Distanziale](stl/v3/stampante_piccola/Fre_Distanziale.stl) | in piedi | 28 e 2 mm | no | sì | 3 g in tutto | 10 min |
